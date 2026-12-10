@@ -1,27 +1,24 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
-import { useAdmin } from '../../context/AdminContext';
-import { 
-  LayoutDashboard, 
-  Users, 
-  UserCheck, 
-  Stethoscope, 
-  ShoppingBag, 
-  Calendar, 
-  FileText, 
-  Images, 
+import {
+  Calendar,
+  ClipboardList,
   FileSearch,
-  Settings,
-  LogOut,
+  FileText,
+  Images,
+  LayoutDashboard,
   Menu,
-  X,
   Shield,
-  ChevronDown,
-  ClipboardList
+  ShoppingBag,
+  Stethoscope,
+  UserCheck,
+  Users,
+  X,
 } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import React, { useState } from 'react';
+import { useAdmin } from '../../context/AdminContext';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -33,92 +30,91 @@ const navigationItems = [
     name: 'Dashboard',
     href: '/admin/dashboard',
     icon: LayoutDashboard,
-    permission: 'admin.read' as const
+    permission: 'admin.read' as const,
   },
   {
     name: 'Người dùng',
     href: '/admin/users',
     icon: Users,
-    permission: 'users.read' as const
+    permission: 'users.read' as const,
   },
   {
     name: 'Bác sĩ',
     href: '/admin/doctors',
     icon: UserCheck,
-    permission: 'doctors.read' as const
+    permission: 'doctors.read' as const,
   },
   {
     name: 'Chuyên khoa',
     href: '/admin/specialists',
     icon: Stethoscope,
-    permission: 'doctors.read' as const
+    permission: 'doctors.read' as const,
   },
   {
     name: 'Quản lý kế hoạch',
     href: '/admin/plans',
     icon: ClipboardList,
-    permission: 'doctors.read' as const
+    permission: 'doctors.read' as const,
   },
   {
     name: 'Đơn hàng',
     href: '/admin/orders',
     icon: ShoppingBag,
-    permission: 'orders.read' as const
+    permission: 'orders.read' as const,
   },
   {
     name: 'Lịch hẹn',
     href: '/admin/appointments',
     icon: Calendar,
-    permission: 'appointments.read' as const
+    permission: 'appointments.read' as const,
   },
   {
     name: 'Tin tức',
     href: '/admin/news',
     icon: FileText,
-    permission: 'news.read' as const
+    permission: 'news.read' as const,
   },
   {
     name: 'Hình ảnh',
     href: '/admin/images',
     icon: Images,
-    permission: 'news.read' as const
+    permission: 'news.read' as const,
   },
   {
     name: 'Audit Logs',
     href: '/admin/audit-logs',
     icon: FileSearch,
-    permission: 'audit.read' as const
-  }
+    permission: 'audit.read' as const,
+  },
 ];
 
 const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
-  const { user, logout, hasPermission } = useAdmin();
-  const router = useRouter();
+  const { user, hasPermission } = useAdmin();
+
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [] = useState(false);
 
-  const handleLogout = async () => {
-    await logout();
-    router.push('/login');
-  };
-
-  const filteredNavigation = navigationItems.filter(item => hasPermission(item.permission));
+  const filteredNavigation = navigationItems.filter((item) =>
+    hasPermission(item.permission),
+  );
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar Overlay (Mobile) */}
       {sidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform lg:translate-x-0 lg:static lg:inset-0 ${
-        sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-      }`}>
+      <div
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform lg:translate-x-0 lg:static lg:inset-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
           <Link href="/admin/dashboard" className="flex items-center space-x-2">
             <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
@@ -126,7 +122,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             </div>
             <span className="text-xl font-bold text-gray-900">Admin Panel</span>
           </Link>
-          
+
           <button
             onClick={() => setSidebarOpen(false)}
             className="lg:hidden p-1 rounded-md text-gray-500 hover:text-gray-600"
@@ -162,7 +158,9 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
         {/* User Info at bottom */}
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200">
-          <div className="text-xs text-gray-500 mb-2">Đăng nhập với tư cách:</div>
+          <div className="text-xs text-gray-500 mb-2">
+            Đăng nhập với tư cách:
+          </div>
           <div className="flex items-center">
             <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
               <Shield className="w-4 h-4 text-indigo-600" />
@@ -197,17 +195,29 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               <nav className="flex" aria-label="Breadcrumb">
                 <ol className="flex items-center space-x-4">
                   <li>
-                    <Link href="/admin/dashboard" className="text-gray-400 hover:text-gray-500">
+                    <Link
+                      href="/admin/dashboard"
+                      className="text-gray-400 hover:text-gray-500"
+                    >
                       Admin
                     </Link>
                   </li>
                   <li>
                     <div className="flex items-center">
-                      <svg className="shrink-0 h-5 w-5 text-gray-300" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                      <svg
+                        className="shrink-0 h-5 w-5 text-gray-300"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                       <span className="ml-4 text-sm font-medium text-gray-500 capitalize">
-                        {pathname?.split('/').pop()?.replace('-', ' ') || 'Admin'}
+                        {pathname?.split('/').pop()?.replace('-', ' ') ||
+                          'Admin'}
                       </span>
                     </div>
                   </li>
@@ -216,7 +226,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             </div>
 
             {/* User menu */}
-            
+
             {/* <div className="relative">
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
@@ -232,8 +242,8 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 <ChevronDown className="w-4 h-4" />
               </button> */}
 
-              {/* User dropdown */}
-              {/* {userMenuOpen && (
+            {/* User dropdown */}
+            {/* {userMenuOpen && (
                 <>
                   <div 
                     className="fixed inset-0 z-10"

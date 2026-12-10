@@ -1,9 +1,9 @@
 'use client';
 
+import { Container, Section } from '@/components/ui/Layout';
 import { Suspense } from 'react';
-import { DoctorsPageContent } from './DoctorsPage';
 import { DoctorSkeleton } from './DoctorSkeleton';
-import { Section, Container } from '@/components/ui/Layout';
+import { DoctorsPageContent } from './DoctorsPage';
 
 function DoctorsPageFallback() {
   return (
@@ -15,7 +15,7 @@ function DoctorsPageFallback() {
           <div className="mb-6">
             <div className="h-4 bg-gray-200 rounded w-64 animate-pulse"></div>
           </div>
-          
+
           {/* Page Header skeleton */}
           <div className="text-center mb-8">
             <div className="h-8 bg-gray-200 rounded w-48 mx-auto mb-4 animate-pulse"></div>

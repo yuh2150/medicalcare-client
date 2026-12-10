@@ -1,12 +1,21 @@
 'use client';
+import Link from 'next/link';
 
-import React from 'react';
-import { useAuth } from '../../context/AuthContext';
 import { useAdmin } from '../../context/AdminContext';
+import { useAuth } from '../../context/AuthContext';
 
 export default function AuthSyncTestPage() {
-  const { user: authUser, isAuthenticated: authAuthenticated, login: authLogin, logout: authLogout } = useAuth();
-  const { user: adminUser, isAuthenticated: adminAuthenticated, canAccessAdmin } = useAdmin();
+  const {
+    user: authUser,
+    isAuthenticated: authAuthenticated,
+    login: authLogin,
+    logout: authLogout,
+  } = useAuth();
+  const {
+    user: adminUser,
+    isAuthenticated: adminAuthenticated,
+    canAccessAdmin,
+  } = useAdmin();
 
   const handleLogin = async (email: string, password: string) => {
     try {
@@ -42,9 +51,13 @@ export default function AuthSyncTestPage() {
               <div className="space-y-2">
                 <div>
                   <span className="font-medium">Authenticated:</span>
-                  <span className={`ml-2 px-2 py-1 rounded text-sm ${
-                    authAuthenticated ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                  }`}>
+                  <span
+                    className={`ml-2 px-2 py-1 rounded text-sm ${
+                      authAuthenticated
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-red-100 text-red-800'
+                    }`}
+                  >
                     {authAuthenticated ? 'Yes' : 'No'}
                   </span>
                 </div>
@@ -77,17 +90,25 @@ export default function AuthSyncTestPage() {
               <div className="space-y-2">
                 <div>
                   <span className="font-medium">Authenticated:</span>
-                  <span className={`ml-2 px-2 py-1 rounded text-sm ${
-                    adminAuthenticated ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                  }`}>
+                  <span
+                    className={`ml-2 px-2 py-1 rounded text-sm ${
+                      adminAuthenticated
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-red-100 text-red-800'
+                    }`}
+                  >
                     {adminAuthenticated ? 'Yes' : 'No'}
                   </span>
                 </div>
                 <div>
                   <span className="font-medium">Can Access Admin:</span>
-                  <span className={`ml-2 px-2 py-1 rounded text-sm ${
-                    canAccessAdmin() ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                  }`}>
+                  <span
+                    className={`ml-2 px-2 py-1 rounded text-sm ${
+                      canAccessAdmin()
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-red-100 text-red-800'
+                    }`}
+                  >
                     {canAccessAdmin() ? 'Yes' : 'No'}
                   </span>
                 </div>
@@ -115,7 +136,9 @@ export default function AuthSyncTestPage() {
 
           {/* Test Login Buttons */}
           <div className="mt-8">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Test Login</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              Test Login
+            </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <button
                 onClick={() => handleLogin('admin@medical.com', 'admin123')}
@@ -132,14 +155,16 @@ export default function AuthSyncTestPage() {
                 Login as Doctor
               </button>
               <button
-                onClick={() => handleLogin('customer@medical.com', 'customer123')}
+                onClick={() =>
+                  handleLogin('customer@medical.com', 'customer123')
+                }
                 className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
                 disabled={authAuthenticated}
               >
                 Login as Customer
               </button>
             </div>
-            
+
             {authAuthenticated && (
               <button
                 onClick={handleLogout}
@@ -153,7 +178,7 @@ export default function AuthSyncTestPage() {
           {/* Navigation */}
           <div className="mt-8 pt-6 border-t border-gray-200">
             <div className="flex flex-wrap gap-4">
-              <a
+              <Link
                 href="/admin"
                 className={`px-4 py-2 rounded-md text-sm font-medium ${
                   canAccessAdmin()
@@ -163,19 +188,19 @@ export default function AuthSyncTestPage() {
                 {...(!canAccessAdmin() && { 'aria-disabled': true })}
               >
                 Go to Admin Panel
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/admin/test-roles"
                 className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm font-medium"
               >
                 Admin Role Test
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/"
                 className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 text-sm font-medium"
               >
                 Back to Home
-              </a>
+              </Link>
             </div>
           </div>
         </div>

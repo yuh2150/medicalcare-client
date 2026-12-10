@@ -1,7 +1,16 @@
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Download,
+  Filter,
+  MoreHorizontal,
+  Search,
+} from 'lucide-react';
 import React from 'react';
-import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Search, Filter, Download, MoreHorizontal } from 'lucide-react';
-import { Button, Input, Dropdown, DropdownItem, Badge } from './index';
 import { Select } from './Form';
+import { Badge, Button, Dropdown, DropdownItem } from './index';
 
 // ====================
 // TABLE TYPES
@@ -11,7 +20,7 @@ export interface Column<T> {
   key: keyof T | string;
   title: string;
   sortable?: boolean;
-  render?: (value: any, record: T, index: number) => React.ReactNode;
+  render?: (value: unknown, record: T, index: number) => React.ReactNode;
   width?: string;
   align?: 'left' | 'center' | 'right';
 }
@@ -27,7 +36,7 @@ export interface TableFilter {
 export interface BulkAction {
   key: string;
   label: string;
-  icon?: React.ComponentType<any>;
+  icon?: React.ElementType;
   danger?: boolean;
   action?: string;
 }
@@ -48,7 +57,7 @@ export interface TableProps<T> {
     getRowKey: (record: T) => string;
   };
   filters?: TableFilter[];
-  onFilter?: (filters: Record<string, any>) => void;
+  onFilter?: (filters: Record<string, string>) => void;
   bulkActions?: BulkAction[];
   onBulkAction?: (action: string, selectedKeys: string[]) => void;
   searchable?: boolean;
@@ -78,76 +87,100 @@ export function Table<T>({
   exportable = true,
   onExport,
   className = '',
-  emptyText = 'No data available'
+  emptyText = 'No data available',
 }: TableProps<T>) {
   const [sortField, setSortField] = React.useState<string>('');
-  const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>('asc');
+  const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>(
+    'asc',
+  );
   const [searchValue, setSearchValue] = React.useState('');
   const [showFilters, setShowFilters] = React.useState(false);
-  const [currentFilters, setCurrentFilters] = React.useState<Record<string, any>>({});
+  const [currentFilters, setCurrentFilters] = React.useState<
+    Record<string, string>
+  >({});
 
   // Memoized computed values for better performance
   const hasSelection = Boolean(selection && selection.selectedKeys.length > 0);
   const isAllSelected = React.useMemo(() => {
     if (!selection || data.length === 0) return false;
-    return data.every(record => selection.selectedKeys.includes(selection.getRowKey(record)));
+    return data.every((record) =>
+      selection.selectedKeys.includes(selection.getRowKey(record)),
+    );
   }, [selection, data]);
-  
+
   const isIndeterminate = React.useMemo(() => {
     if (!selection || data.length === 0) return false;
-    const selectedCount = data.filter(record => 
-      selection.selectedKeys.includes(selection.getRowKey(record))
+    const selectedCount = data.filter((record) =>
+      selection.selectedKeys.includes(selection.getRowKey(record)),
     ).length;
     return selectedCount > 0 && selectedCount < data.length;
   }, [selection, data]);
 
-  const handleSort = React.useCallback((field: string) => {
-    if (!columns.find(col => col.key === field)?.sortable) return;
-    
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  }, [columns, sortField, sortDirection]);
+  const handleSort = React.useCallback(
+    (field: string) => {
+      if (!columns.find((col) => col.key === field)?.sortable) return;
 
-  const handleSearch = React.useCallback((value: string) => {
-    setSearchValue(value);
-    onSearch?.(value);
-  }, [onSearch]);
+      if (sortField === field) {
+        setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+      } else {
+        setSortField(field);
+        setSortDirection('asc');
+      }
+    },
+    [columns, sortField, sortDirection],
+  );
 
-  const handleFilterChange = React.useCallback((key: string, value: any) => {
-    const newFilters = { ...currentFilters, [key]: value };
-    setCurrentFilters(newFilters);
-    onFilter?.(newFilters);
-  }, [currentFilters, onFilter]);
+  const handleSearch = React.useCallback(
+    (value: string) => {
+      setSearchValue(value);
+      onSearch?.(value);
+    },
+    [onSearch],
+  );
 
-  const handleBulkAction = React.useCallback((action: string) => {
-    if (!selection?.selectedKeys.length) return;
-    onBulkAction?.(action, selection.selectedKeys);
-  }, [selection, onBulkAction]);
+  const handleFilterChange = React.useCallback(
+    (key: string, value: string) => {
+      const newFilters = { ...currentFilters, [key]: value };
+      setCurrentFilters(newFilters);
+      onFilter?.(newFilters);
+    },
+    [currentFilters, onFilter],
+  );
 
-  const handleSelectAll = React.useCallback((checked: boolean) => {
-    if (!selection) return;
-    
-    if (checked) {
-      const allKeys = data.map(record => selection.getRowKey(record));
-      selection.onChange(allKeys);
-    } else {
-      selection.onChange([]);
-    }
-  }, [selection, data]);
+  const handleBulkAction = React.useCallback(
+    (action: string) => {
+      if (!selection?.selectedKeys.length) return;
+      onBulkAction?.(action, selection.selectedKeys);
+    },
+    [selection, onBulkAction],
+  );
 
-  const handleSelectRow = React.useCallback((key: string, checked: boolean) => {
-    if (!selection) return;
-    
-    const newKeys = checked 
-      ? [...selection.selectedKeys, key]
-      : selection.selectedKeys.filter(k => k !== key);
-    
-    selection.onChange(newKeys);
-  }, [selection]);
+  const handleSelectAll = React.useCallback(
+    (checked: boolean) => {
+      if (!selection) return;
+
+      if (checked) {
+        const allKeys = data.map((record) => selection.getRowKey(record));
+        selection.onChange(allKeys);
+      } else {
+        selection.onChange([]);
+      }
+    },
+    [selection, data],
+  );
+
+  const handleSelectRow = React.useCallback(
+    (key: string, checked: boolean) => {
+      if (!selection) return;
+
+      const newKeys = checked
+        ? [...selection.selectedKeys, key]
+        : selection.selectedKeys.filter((k) => k !== key);
+
+      selection.onChange(newKeys);
+    },
+    [selection],
+  );
 
   return (
     <div className={`bg-white rounded-lg shadow ${className}`}>
@@ -167,7 +200,7 @@ export function Table<T>({
                 />
               </div>
             )}
-            
+
             {filters && filters.length > 0 && (
               <Button
                 variant="outline"
@@ -193,7 +226,9 @@ export function Table<T>({
                   <DropdownItem
                     key={action.key}
                     onClick={() => handleBulkAction(action.key)}
-                    className={action.danger ? 'text-red-600 hover:bg-red-50' : ''}
+                    className={
+                      action.danger ? 'text-red-600 hover:bg-red-50' : ''
+                    }
                   >
                     {action.icon && <action.icon className="w-4 h-4 mr-2" />}
                     {action.label}
@@ -201,7 +236,7 @@ export function Table<T>({
                 ))}
               </Dropdown>
             )}
-            
+
             {exportable && (
               <Button variant="outline" size="sm" onClick={onExport}>
                 <Download className="w-4 h-4 mr-2" />
@@ -223,7 +258,9 @@ export function Table<T>({
                       options={filter.options || []}
                       placeholder={filter.placeholder}
                       value={currentFilters[filter.key] || ''}
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleFilterChange(filter.key, e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                        handleFilterChange(filter.key, e.target.value)
+                      }
                     />
                   ) : (
                     <div>
@@ -234,7 +271,9 @@ export function Table<T>({
                         type={filter.type}
                         placeholder={filter.placeholder}
                         value={currentFilters[filter.key] || ''}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange(filter.key, e.target.value)}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                          handleFilterChange(filter.key, e.target.value)
+                        }
                         className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       />
                     </div>
@@ -269,8 +308,11 @@ export function Table<T>({
                   <th
                     key={String(column.key)}
                     className={`px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider ${
-                      column.align === 'center' ? 'text-center' : 
-                      column.align === 'right' ? 'text-right' : 'text-left'
+                      column.align === 'center'
+                        ? 'text-center'
+                        : column.align === 'right'
+                          ? 'text-right'
+                          : 'text-left'
                     }`}
                     style={{ width: column.width }}
                   >
@@ -282,9 +324,11 @@ export function Table<T>({
                           className="text-gray-400 hover:text-gray-600"
                         >
                           {sortField === column.key ? (
-                            sortDirection === 'asc' ? 
-                              <ChevronUp className="w-4 h-4" /> : 
+                            sortDirection === 'asc' ? (
+                              <ChevronUp className="w-4 h-4" />
+                            ) : (
                               <ChevronDown className="w-4 h-4" />
+                            )
                           ) : (
                             <div className="flex flex-col">
                               <ChevronUp className="w-3 h-3 -mb-1" />
@@ -301,7 +345,10 @@ export function Table<T>({
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan={columns.length + (selection ? 1 : 0)} className="px-6 py-12 text-center">
+                  <td
+                    colSpan={columns.length + (selection ? 1 : 0)}
+                    className="px-6 py-12 text-center"
+                  >
                     <div className="flex items-center justify-center">
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
                       <span className="ml-3 text-gray-500">Loading...</span>
@@ -310,17 +357,21 @@ export function Table<T>({
                 </tr>
               ) : data.length === 0 ? (
                 <tr>
-                  <td colSpan={columns.length + (selection ? 1 : 0)} className="px-6 py-12 text-center text-gray-500">
+                  <td
+                    colSpan={columns.length + (selection ? 1 : 0)}
+                    className="px-6 py-12 text-center text-gray-500"
+                  >
                     {emptyText}
                   </td>
                 </tr>
               ) : (
                 data.map((record, index) => {
                   const rowKey = selection?.getRowKey(record) || String(index);
-                  const isSelected = selection?.selectedKeys.includes(rowKey) || false;
-                  
+                  const isSelected =
+                    selection?.selectedKeys.includes(rowKey) || false;
+
                   return (
-                    <tr 
+                    <tr
                       key={rowKey}
                       className={`hover:bg-gray-50 ${isSelected ? 'bg-blue-50' : ''}`}
                     >
@@ -329,7 +380,9 @@ export function Table<T>({
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            onChange={(e) => handleSelectRow(rowKey, e.target.checked)}
+                            onChange={(e) =>
+                              handleSelectRow(rowKey, e.target.checked)
+                            }
                             className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                           />
                         </td>
@@ -338,14 +391,20 @@ export function Table<T>({
                         <td
                           key={String(column.key)}
                           className={`px-6 py-4 whitespace-nowrap text-sm ${
-                            column.align === 'center' ? 'text-center' : 
-                            column.align === 'right' ? 'text-right' : 'text-left'
+                            column.align === 'center'
+                              ? 'text-center'
+                              : column.align === 'right'
+                                ? 'text-right'
+                                : 'text-left'
                           }`}
                         >
-                          {column.render 
-                            ? column.render(record[column.key as keyof T], record, index)
-                            : String(record[column.key as keyof T] || '-')
-                          }
+                          {column.render
+                            ? column.render(
+                                record[column.key as keyof T],
+                                record,
+                                index,
+                              )
+                            : String(record[column.key as keyof T] || '-')}
                         </td>
                       ))}
                     </tr>
@@ -362,46 +421,77 @@ export function Table<T>({
         <div className="px-6 py-4 border-t border-gray-200">
           <div className="flex items-center justify-between">
             <div className="text-sm text-gray-700">
-              Showing {Math.min((pagination.current - 1) * pagination.pageSize + 1, pagination.total)} to{' '}
-              {Math.min(pagination.current * pagination.pageSize, pagination.total)} of{' '}
-              {pagination.total} results
+              Showing{' '}
+              {Math.min(
+                (pagination.current - 1) * pagination.pageSize + 1,
+                pagination.total,
+              )}{' '}
+              to{' '}
+              {Math.min(
+                pagination.current * pagination.pageSize,
+                pagination.total,
+              )}{' '}
+              of {pagination.total} results
             </div>
-            
+
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => pagination.onChange(pagination.current - 1, pagination.pageSize)}
+                onClick={() =>
+                  pagination.onChange(
+                    pagination.current - 1,
+                    pagination.pageSize,
+                  )
+                }
                 disabled={pagination.current <= 1}
               >
                 <ChevronLeft className="w-4 h-4" />
                 Previous
               </Button>
-              
+
               <div className="flex items-center gap-1">
-                {Array.from({ length: Math.min(5, Math.ceil(pagination.total / pagination.pageSize)) }, (_, i) => {
-                  const page = i + 1;
-                  return (
-                    <button
-                      key={page}
-                      onClick={() => pagination.onChange(page, pagination.pageSize)}
-                      className={`px-3 py-1 text-sm rounded ${
-                        pagination.current === page
-                          ? 'bg-blue-600 text-white'
-                          : 'text-gray-700 hover:bg-gray-100'
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  );
-                })}
+                {Array.from(
+                  {
+                    length: Math.min(
+                      5,
+                      Math.ceil(pagination.total / pagination.pageSize),
+                    ),
+                  },
+                  (_, i) => {
+                    const page = i + 1;
+                    return (
+                      <button
+                        key={page}
+                        onClick={() =>
+                          pagination.onChange(page, pagination.pageSize)
+                        }
+                        className={`px-3 py-1 text-sm rounded ${
+                          pagination.current === page
+                            ? 'bg-blue-600 text-white'
+                            : 'text-gray-700 hover:bg-gray-100'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    );
+                  },
+                )}
               </div>
-              
+
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => pagination.onChange(pagination.current + 1, pagination.pageSize)}
-                disabled={pagination.current >= Math.ceil(pagination.total / pagination.pageSize)}
+                onClick={() =>
+                  pagination.onChange(
+                    pagination.current + 1,
+                    pagination.pageSize,
+                  )
+                }
+                disabled={
+                  pagination.current >=
+                  Math.ceil(pagination.total / pagination.pageSize)
+                }
               >
                 Next
                 <ChevronRight className="w-4 h-4" />
@@ -426,14 +516,14 @@ interface StatusBadgeProps {
 export function StatusBadge({ status, variant = 'default' }: StatusBadgeProps) {
   const variants = {
     success: 'success',
-    warning: 'warning', 
+    warning: 'warning',
     danger: 'danger',
     info: 'info',
-    default: 'secondary'
-  };
+    default: 'secondary',
+  } as const;
 
   return (
-    <Badge variant={variants[variant] as any} size="sm">
+    <Badge variant={variants[variant]} size="sm">
       {status}
     </Badge>
   );
@@ -447,7 +537,7 @@ interface ActionMenuProps {
   actions: {
     label: string;
     onClick: () => void;
-    icon?: React.ComponentType<any>;
+    icon?: React.ElementType;
     danger?: boolean;
   }[];
 }

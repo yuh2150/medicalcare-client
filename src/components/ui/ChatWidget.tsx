@@ -1,41 +1,32 @@
 'use client';
+import { MediaImage } from '@/components/ui/MediaImage';
 
+import { HTMLContent } from '@/components/ui/HTMLContent';
+import { formatMarkdownToHtml } from '@/lib/utils';
+import { TokenManager } from '@/services/config';
+import { Bot, Paperclip, Send, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Paperclip, Send, Trash2, X } from 'lucide-react';
-import { HTMLContent } from '@/components/ui/HTMLContent';
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   imageUrl?: string;
+  resultImageUrl?: string;
 }
 
 interface AssistantResponse {
   response: string;
   agent?: string;
+  result_image?: string;
 }
 
 const INITIAL_MESSAGE: ChatMessage = {
   id: 'system-welcome',
   role: 'system',
-  content: 'Xin chào! Tôi là trợ lý AI. Hãy nhập câu hỏi để bắt đầu.'
+  content: 'Xin chào! Tôi là trợ lý AI. Hãy nhập câu hỏi để bắt đầu.',
 };
-
-function escapeHtml(text: string) {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-function formatToHtml(text: string) {
-  if (!text) return '';
-  return escapeHtml(text).replace(/\n/g, '<br />');
-}
 
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -45,13 +36,6 @@ export function ChatWidget() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!previewUrl) return;
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
 
   useEffect(() => {
     if (!chatBodyRef.current) return;
@@ -95,13 +79,13 @@ export function ChatWidget() {
       id: `user-${Date.now()}`,
       role: 'user',
       content: trimmed,
-      imageUrl: previewUrl || undefined
+      imageUrl: previewUrl || undefined,
     };
 
     const thinkingMessage: ChatMessage = {
       id: `thinking-${Date.now()}`,
       role: 'assistant',
-      content: 'Đang xử lý...'
+      content: 'Đang xử lý...',
     };
 
     setMessages((prev) => [...prev, userMessage, thinkingMessage]);
@@ -110,25 +94,33 @@ export function ChatWidget() {
 
     const file = fileInputRef.current?.files?.[0] || null;
 
+    const token = TokenManager.getAccessToken();
+    const authHeaders: Record<string, string> = {};
+    if (token) {
+      authHeaders['Authorization'] = `Bearer ${token}`;
+    }
+
     try {
       const response = file
         ? await fetch('/upload', {
             method: 'POST',
+            headers: authHeaders,
             body: (() => {
               const formData = new FormData();
               formData.append('image', file);
               formData.append('text', trimmed);
               return formData;
             })(),
-            credentials: 'include'
+            credentials: 'include',
           })
         : await fetch('/chat', {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
+              ...authHeaders,
             },
             body: JSON.stringify({ query: trimmed, conversation_history: [] }),
-            credentials: 'include'
+            credentials: 'include',
           });
 
       const data = (await response.json()) as AssistantResponse;
@@ -140,19 +132,22 @@ export function ChatWidget() {
           {
             id: `assistant-${Date.now()}`,
             role: 'assistant',
-            content: data.response || 'Hiện chưa có phản hồi từ hệ thống.'
-          }
+            content: data.response || 'Hiện chưa có phản hồi từ hệ thống.',
+            resultImageUrl: data.result_image,
+          },
         ];
       });
-    } catch (error) {
-      setMessages((prev) => prev.filter((item) => item.id !== thinkingMessage.id));
+    } catch {
+      setMessages((prev) =>
+        prev.filter((item) => item.id !== thinkingMessage.id),
+      );
       setMessages((prev) => [
         ...prev,
         {
           id: `error-${Date.now()}`,
           role: 'assistant',
-          content: 'Xin lỗi, hệ thống đang bận. Vui lòng thử lại sau.'
-        }
+          content: 'Xin lỗi, hệ thống đang bận. Vui lòng thử lại sau.',
+        },
       ]);
     } finally {
       setIsSending(false);
@@ -194,13 +189,19 @@ export function ChatWidget() {
             </div>
           </div>
 
-          <div ref={chatBodyRef} className="h-[360px] overflow-y-auto px-4 py-4 space-y-4 bg-gradient-to-b from-white via-white to-blue-50">
+          <div
+            ref={chatBodyRef}
+            className="h-[360px] overflow-y-auto px-4 py-4 space-y-4 bg-gradient-to-b from-white via-white to-blue-50"
+          >
             {messages.map((message) => {
               const isUser = message.role === 'user';
               const isSystem = message.role === 'system';
 
               return (
-                <div key={message.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  key={message.id}
+                  className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                >
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm shadow-sm border ${
                       isUser
@@ -210,12 +211,22 @@ export function ChatWidget() {
                           : 'bg-white text-gray-800 border-gray-200 rounded-bl-sm'
                     }`}
                   >
-                    <HTMLContent content={formatToHtml(message.content)} className="prose prose-sm max-w-none" />
+                    <HTMLContent
+                      content={formatMarkdownToHtml(message.content)}
+                      className="prose prose-sm max-w-none"
+                    />
                     {message.imageUrl && (
-                      <img
+                      <MediaImage width={280} height={112}
                         src={message.imageUrl}
                         alt="Ảnh tải lên"
-                        className="mt-2 max-h-40 rounded-xl border border-white/40 object-contain"
+                        className="mt-2 max-h-28 rounded-xl border border-white/40 object-contain"
+                      />
+                    )}
+                    {message.resultImageUrl && (
+                      <MediaImage width={320} height={128}
+                        src={message.resultImageUrl}
+                        alt="Kết quả"
+                        className="mt-2 max-h-32 rounded-xl border border-gray-200 object-contain"
                       />
                     )}
                   </div>
@@ -224,10 +235,13 @@ export function ChatWidget() {
             })}
           </div>
 
-          <form onSubmit={handleSubmit} className="border-t border-gray-100 px-4 py-4 bg-white">
+          <form
+            onSubmit={handleSubmit}
+            className="border-t border-gray-100 px-4 py-4 bg-white"
+          >
             {previewUrl && (
               <div className="mb-3 flex items-center gap-3">
-                <img
+                <MediaImage width={64} height={64}
                   src={previewUrl}
                   alt="Xem trước"
                   className="h-16 w-16 rounded-xl border border-gray-200 object-cover"
@@ -252,7 +266,7 @@ export function ChatWidget() {
               <button
                 type="button"
                 onClick={handlePickImage}
-                className="w-10 h-10 rounded-full border border-gray-200 text-gray-500 hover:text-blue-600 hover:border-blue-200 flex items-center justify-center"
+                className="w-10 h-10 rounded-full border border-[#D1D5DB] text-[#4B5563] hover:text-blue-600 hover:border-blue-200 flex items-center justify-center"
                 aria-label="Thêm ảnh"
               >
                 <Paperclip className="w-4 h-4" />
@@ -261,7 +275,7 @@ export function ChatWidget() {
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="Nhập câu hỏi..."
-                className="flex-1 rounded-full border border-gray-200 px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                className="flex-1 rounded-full border border-[#D1D5DB] px-4 py-2 text-sm text-[#111827] placeholder-[#6B7280] focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
               />
               <button
                 type="submit"
@@ -274,7 +288,10 @@ export function ChatWidget() {
             </div>
             <div className="mt-3 text-xs text-gray-500 flex items-center justify-between">
               <span>Tư vấn nhanh, không thay thế bác sĩ.</span>
-              <Link href="/ai-assistant" className="text-blue-600 hover:text-blue-700 font-medium">
+              <Link
+                href="/ai-assistant"
+                className="text-blue-600 hover:text-blue-700 font-medium"
+              >
                 Mở đầy đủ
               </Link>
             </div>

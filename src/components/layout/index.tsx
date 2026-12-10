@@ -1,17 +1,17 @@
 // Layout components
-export { Header } from './Header';
 export { Footer } from './Footer';
+export { Header } from './Header';
 
 // Layout utilities
-export { 
-  Container, 
-  Section, 
-  Grid, 
-  Flex, 
-  Spacer, 
-  Divider, 
-  Breadcrumb, 
-  StatItem, 
-  StatsGrid, 
-  PageHeader 
+export {
+  Breadcrumb,
+  Container,
+  Divider,
+  Flex,
+  Grid,
+  PageHeader,
+  Section,
+  Spacer,
+  StatItem,
+  StatsGrid,
 } from './Layout';

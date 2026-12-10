@@ -1,22 +1,24 @@
 'use client';
+import { MediaImage } from '@/components/ui/MediaImage';
+import { useDialog } from '@/hooks/useDialog';
+import { useQuery } from '@tanstack/react-query';
 
-import React, { useState, useEffect } from 'react';
-import { 
-  PlusIcon, 
-  TrashIcon,
-  EyeIcon,
-  DocumentDuplicateIcon,
+import { contentApi } from '@/services/contentApi';
+import { ImageFile } from '@/types/admin';
+import {
+  AdjustmentsHorizontalIcon,
   ArrowDownTrayIcon,
-  PhotoIcon,
+  DocumentDuplicateIcon,
+  EyeIcon,
   FolderIcon,
   MagnifyingGlassIcon,
-  AdjustmentsHorizontalIcon
+  PhotoIcon,
+  PlusIcon,
+  TrashIcon,
 } from '@heroicons/react/24/outline';
-import { ImageFile, TableFilter, BulkAction } from '@/types/admin';
+import React, { useState } from 'react';
 
 export default function ImagesPage() {
-  const [images, setImages] = useState<ImageFile[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -24,59 +26,25 @@ export default function ImagesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
 
-  useEffect(() => {
-    loadImages();
-  }, []);
-
-  const loadImages = async () => {
-    try {
-      setLoading(true);
-      // Mock data
-      const mockImages: ImageFile[] = Array.from({ length: 24 }, (_, i) => ({
-        id: `image-${i + 1}`,
-        filename: `image-${i + 1}.jpg`,
-        originalName: `Hình ảnh y tế ${i + 1}.jpg`,
-        url: `/images/placeholder-${i % 2 === 0 ? 'doctor' : 'specialist'}.png`,
-        thumbnailUrl: `/images/placeholder-${i % 2 === 0 ? 'doctor' : 'specialist'}.png`,
-        size: Math.floor(Math.random() * 5000000) + 100000,
-        mimeType: 'image/jpeg',
-        width: 800 + Math.floor(Math.random() * 400),
-        height: 600 + Math.floor(Math.random() * 400),
-        category: ['avatar', 'article', 'banner', 'general'][i % 4] as any,
-        alt: `Mô tả hình ảnh ${i + 1}`,
-        uploadedBy: `user-${(i % 3) + 1}`,
-        uploaderName: `Người dùng ${(i % 3) + 1}`,
-        createdAt: new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString(),
-        updatedAt: new Date(Date.now() - i * 12 * 60 * 60 * 1000).toISOString()
-      }));
-
-      // Apply filters
-      let filteredImages = mockImages;
-      
-      if (searchQuery) {
-        filteredImages = filteredImages.filter(img => 
-          img.originalName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          img.filename.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          img.alt?.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-      }
-
-      if (filterCategory) {
-        filteredImages = filteredImages.filter(img => img.category === filterCategory);
-      }
-
-      setImages(filteredImages);
-    } catch (error) {
-      console.error('Error loading images:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const [page, setPage] = useState(1);
+  const imageQuery = useQuery({
+    queryKey: ['images', page, searchQuery, filterCategory],
+    queryFn: () =>
+      contentApi.images({
+        page,
+        limit: 24,
+        search: searchQuery,
+        category: filterCategory,
+      }),
+  });
+  const images: ImageFile[] = imageQuery.data?.data ?? [];
+  const loading = imageQuery.isPending;
+  const loadImages = imageQuery.refetch;
   const handleDeleteImage = async (imageId: string) => {
     if (confirm('Bạn có chắc chắn muốn xóa hình ảnh này?')) {
       try {
-        setImages(prev => prev.filter(img => img.id !== imageId));
+        await contentApi.deleteImage(imageId);
+        await loadImages();
         alert('Xóa thành công!');
       } catch (error) {
         console.error('Delete image error:', error);
@@ -89,12 +57,24 @@ export default function ImagesPage() {
     try {
       if (action === 'delete') {
         if (confirm(`Bạn có chắc chắn muốn xóa ${keys.length} hình ảnh?`)) {
-          setImages(prev => prev.filter(img => !keys.includes(img.id)));
+          await Promise.all(keys.map((id) => contentApi.deleteImage(id)));
+          await loadImages();
           setSelectedKeys([]);
           alert('Xóa thành công!');
         }
       } else if (action === 'download') {
-        alert(`Tải xuống ${keys.length} hình ảnh (tính năng sẽ được triển khai)`);
+        for (const id of keys) {
+          const image = images.find((item) => item.id === id);
+          if (!image) throw new Error('Không tìm thấy ảnh');
+          const response = await fetch(image.url);
+          if (!response.ok) throw new Error('Không thể tải ảnh');
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = image.originalName;
+          link.click();
+          URL.revokeObjectURL(url);
+        }
       }
     } catch (error) {
       console.error('Bulk action error:', error);
@@ -112,21 +92,31 @@ export default function ImagesPage() {
 
   const getCategoryText = (category: string) => {
     switch (category) {
-      case 'avatar': return 'Avatar';
-      case 'article': return 'Bài viết';
-      case 'banner': return 'Banner';
-      case 'general': return 'Tổng quát';
-      default: return category;
+      case 'avatar':
+        return 'Avatar';
+      case 'article':
+        return 'Bài viết';
+      case 'banner':
+        return 'Banner';
+      case 'general':
+        return 'Tổng quát';
+      default:
+        return category;
     }
   };
 
   const getCategoryColor = (category: string) => {
     switch (category) {
-      case 'avatar': return 'bg-blue-100 text-blue-800';
-      case 'article': return 'bg-green-100 text-green-800';
-      case 'banner': return 'bg-purple-100 text-purple-800';
-      case 'general': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'avatar':
+        return 'bg-blue-100 text-blue-800';
+      case 'article':
+        return 'bg-green-100 text-green-800';
+      case 'banner':
+        return 'bg-purple-100 text-purple-800';
+      case 'general':
+        return 'bg-gray-100 text-gray-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
@@ -135,14 +125,15 @@ export default function ImagesPage() {
     alert('Đã sao chép vào clipboard!');
   };
 
-  const filteredImages = images.filter(img => {
-    const matchesSearch = !searchQuery || 
+  const filteredImages = images.filter((img) => {
+    const matchesSearch =
+      !searchQuery ||
       img.originalName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       img.filename.toLowerCase().includes(searchQuery.toLowerCase()) ||
       img.alt?.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     const matchesCategory = !filterCategory || img.category === filterCategory;
-    
+
     return matchesSearch && matchesCategory;
   });
 
@@ -152,9 +143,11 @@ export default function ImagesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Quản lý hình ảnh</h1>
-          <p className="text-gray-600">Quản lý thư viện hình ảnh của hệ thống</p>
+          <p className="text-gray-600">
+            Quản lý thư viện hình ảnh của hệ thống
+          </p>
         </div>
-        
+
         <div className="flex items-center gap-3">
           {/* Search */}
           <div className="relative">
@@ -163,7 +156,7 @@ export default function ImagesPage() {
               type="text"
               placeholder="Tìm kiếm hình ảnh..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => (setPage(1), setSearchQuery(e.target.value))}
               className="pl-9 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
@@ -171,7 +164,7 @@ export default function ImagesPage() {
           {/* Category Filter */}
           <select
             value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
+            onChange={(e) => (setPage(1), setFilterCategory(e.target.value))}
             className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
             <option value="">Tất cả danh mục</option>
@@ -242,14 +235,17 @@ export default function ImagesPage() {
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {filteredImages.map((image) => (
-            <div key={image.id} className="bg-white rounded-lg shadow border overflow-hidden group">
+            <div
+              key={image.id}
+              className="bg-white rounded-lg shadow border overflow-hidden group"
+            >
               <div className="relative">
-                <img
-                  src={image.thumbnailUrl}
+                <MediaImage width={320} height={128}
+                  src={image.thumbnailUrl || image.url}
                   alt={image.alt || image.originalName}
                   className="w-full h-32 object-cover"
                 />
-                
+
                 {/* Selection Checkbox */}
                 <div className="absolute top-2 left-2">
                   <input
@@ -257,9 +253,11 @@ export default function ImagesPage() {
                     checked={selectedKeys.includes(image.id)}
                     onChange={(e) => {
                       if (e.target.checked) {
-                        setSelectedKeys(prev => [...prev, image.id]);
+                        setSelectedKeys((prev) => [...prev, image.id]);
                       } else {
-                        setSelectedKeys(prev => prev.filter(key => key !== image.id));
+                        setSelectedKeys((prev) =>
+                          prev.filter((key) => key !== image.id),
+                        );
                       }
                     }}
                     className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
@@ -295,14 +293,19 @@ export default function ImagesPage() {
               </div>
 
               <div className="p-3">
-                <div className="text-xs font-medium text-gray-900 truncate" title={image.originalName}>
+                <div
+                  className="text-xs font-medium text-gray-900 truncate"
+                  title={image.originalName}
+                >
                   {image.originalName}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">
                   {formatFileSize(image.size)}
                 </div>
                 <div className="mt-2">
-                  <span className={`inline-flex px-2 py-1 text-xs rounded-full ${getCategoryColor(image.category || '')}`}>
+                  <span
+                    className={`inline-flex px-2 py-1 text-xs rounded-full ${getCategoryColor(image.category || '')}`}
+                  >
                     {getCategoryText(image.category || '')}
                   </span>
                 </div>
@@ -319,10 +322,13 @@ export default function ImagesPage() {
                   <th className="px-6 py-3 text-left">
                     <input
                       type="checkbox"
-                      checked={selectedKeys.length === filteredImages.length && filteredImages.length > 0}
+                      checked={
+                        selectedKeys.length === filteredImages.length &&
+                        filteredImages.length > 0
+                      }
                       onChange={(e) => {
                         if (e.target.checked) {
-                          setSelectedKeys(filteredImages.map(img => img.id));
+                          setSelectedKeys(filteredImages.map((img) => img.id));
                         } else {
                           setSelectedKeys([]);
                         }
@@ -330,12 +336,24 @@ export default function ImagesPage() {
                       className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                     />
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Preview</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tên file</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kích thước</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Danh mục</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày tải lên</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Preview
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Tên file
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Kích thước
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Danh mục
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Ngày tải lên
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Thao tác
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -347,31 +365,43 @@ export default function ImagesPage() {
                         checked={selectedKeys.includes(image.id)}
                         onChange={(e) => {
                           if (e.target.checked) {
-                            setSelectedKeys(prev => [...prev, image.id]);
+                            setSelectedKeys((prev) => [...prev, image.id]);
                           } else {
-                            setSelectedKeys(prev => prev.filter(key => key !== image.id));
+                            setSelectedKeys((prev) =>
+                              prev.filter((key) => key !== image.id),
+                            );
                           }
                         }}
                         className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                       />
                     </td>
                     <td className="px-6 py-4">
-                      <img
-                        src={image.thumbnailUrl}
+                      <MediaImage width={48} height={48}
+                        src={image.thumbnailUrl || image.url}
                         alt={image.alt || image.originalName}
                         className="h-12 w-12 object-cover rounded"
                       />
                     </td>
                     <td className="px-6 py-4">
-                      <div className="text-sm font-medium text-gray-900">{image.originalName}</div>
-                      <div className="text-sm text-gray-500">{image.filename}</div>
+                      <div className="text-sm font-medium text-gray-900">
+                        {image.originalName}
+                      </div>
+                      <div className="text-sm text-gray-500">
+                        {image.filename}
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-900">
                       {formatFileSize(image.size)}
-                      <div className="text-xs text-gray-500">{image.width} × {image.height}</div>
+                      <div className="text-xs text-gray-500">
+                        {image.width} × {image.height}
+                      </div>
                     </td>
-                    <td className="px-6 py-4">                    <span className={`inline-flex px-2 py-1 text-xs rounded-full ${getCategoryColor(image.category || '')}`}>
-                      {getCategoryText(image.category || '')}
+                    <td className="px-6 py-4">
+                      {' '}
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs rounded-full ${getCategoryColor(image.category || '')}`}
+                      >
+                        {getCategoryText(image.category || '')}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-900">
@@ -410,13 +440,36 @@ export default function ImagesPage() {
         </div>
       )}
 
+      {imageQuery.error && (
+        <p role="alert">Không thể tải ảnh: {imageQuery.error.message}</p>
+      )}
+      {imageQuery.data && imageQuery.data.pagination.totalPages > 1 && (
+        <nav aria-label="Phân trang ảnh" className="flex justify-center gap-4">
+          <button disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
+            Trang trước
+          </button>
+          <span>
+            {page}/{imageQuery.data.pagination.totalPages}
+          </span>
+          <button
+            disabled={!imageQuery.data.pagination.hasNext}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Trang sau
+          </button>
+        </nav>
+      )}
       {/* Empty State */}
-      {!loading && filteredImages.length === 0 && (
+      {!loading && !imageQuery.error && filteredImages.length === 0 && (
         <div className="text-center py-12">
           <PhotoIcon className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-2 text-sm font-medium text-gray-900">Không có hình ảnh</h3>
+          <h3 className="mt-2 text-sm font-medium text-gray-900">
+            Không có hình ảnh
+          </h3>
           <p className="mt-1 text-sm text-gray-500">
-            {searchQuery || filterCategory ? 'Không tìm thấy hình ảnh phù hợp' : 'Hãy tải lên hình ảnh đầu tiên'}
+            {searchQuery || filterCategory
+              ? 'Không tìm thấy hình ảnh phù hợp'
+              : 'Hãy tải lên hình ảnh đầu tiên'}
           </p>
         </div>
       )}
@@ -437,10 +490,8 @@ export default function ImagesPage() {
         <ImageDetailModal
           image={selectedImage}
           onClose={() => setSelectedImage(null)}
-          onSave={(updatedImage) => {
-            setImages(prev => prev.map(img => 
-              img.id === updatedImage.id ? updatedImage : img
-            ));
+          onSave={() => {
+            void loadImages();
             setSelectedImage(null);
           }}
         />
@@ -456,6 +507,7 @@ interface UploadModalProps {
 }
 
 function UploadModal({ onClose, onSuccess }: UploadModalProps) {
+  const dialogRef = useDialog(true, onClose);
   const [dragActive, setDragActive] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -474,33 +526,35 @@ function UploadModal({ onClose, onSuccess }: UploadModalProps) {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    
-    const droppedFiles = Array.from(e.dataTransfer.files).filter(file => 
-      file.type.startsWith('image/')
+
+    const droppedFiles = Array.from(e.dataTransfer.files).filter((file) =>
+      file.type.startsWith('image/'),
     );
-    setFiles(prev => [...prev, ...droppedFiles]);
+    setFiles((prev) => [...prev, ...droppedFiles]);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const selectedFiles = Array.from(e.target.files).filter(file => 
-        file.type.startsWith('image/')
+      const selectedFiles = Array.from(e.target.files).filter((file) =>
+        file.type.startsWith('image/'),
       );
-      setFiles(prev => [...prev, ...selectedFiles]);
+      setFiles((prev) => [...prev, ...selectedFiles]);
     }
   };
 
   const removeFile = (index: number) => {
-    setFiles(prev => prev.filter((_, i) => i !== index));
+    setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleUpload = async () => {
     if (files.length === 0) return;
-    
+
     setUploading(true);
     try {
-      // Mock upload
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      for (const file of files) {
+        await contentApi.uploadImage(file);
+        setFiles((previous) => previous.filter((item) => item !== file));
+      }
       alert(`Tải lên ${files.length} hình ảnh thành công!`);
       onSuccess();
     } catch (error) {
@@ -512,7 +566,14 @@ function UploadModal({ onClose, onSuccess }: UploadModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Hộp thoại quản trị"
+      tabIndex={-1}
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    >
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
         <div className="p-6">
           <h2 className="text-lg font-semibold mb-4">Tải lên hình ảnh</h2>
@@ -554,7 +615,10 @@ function UploadModal({ onClose, onSuccess }: UploadModalProps) {
               </h3>
               <div className="space-y-2 max-h-40 overflow-y-auto">
                 {files.map((file, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                  <div
+                    key={index}
+                    className="flex items-center justify-between p-2 bg-gray-50 rounded"
+                  >
                     <div className="flex items-center gap-2">
                       <PhotoIcon className="h-4 w-4 text-gray-400" />
                       <span className="text-sm text-gray-700">{file.name}</span>
@@ -603,10 +667,11 @@ interface ImageDetailModalProps {
 }
 
 function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
+  const dialogRef = useDialog(true, onClose);
   const [formData, setFormData] = useState({
     originalName: image.originalName,
     alt: image.alt || '',
-    category: image.category
+    category: image.category,
   });
   const [loading, setLoading] = useState(false);
 
@@ -621,15 +686,7 @@ function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
   const handleSave = async () => {
     setLoading(true);
     try {
-      // Mock save
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const updatedImage = {
-        ...image,
-        ...formData,
-        updatedAt: new Date().toISOString()
-      };
-      
+      const updatedImage = await contentApi.saveImage(image.id, formData);
       onSave(updatedImage);
       alert('Cập nhật thành công!');
     } catch (error) {
@@ -641,7 +698,14 @@ function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Hộp thoại quản trị"
+      tabIndex={-1}
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    >
       <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           <h2 className="text-lg font-semibold mb-4">Chi tiết hình ảnh</h2>
@@ -649,16 +713,18 @@ function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Image Preview */}
             <div>
-              <img
+              <MediaImage width={800} height={600}
                 src={image.url}
                 alt={image.alt || image.originalName}
                 className="w-full rounded-lg border"
               />
-              
+
               <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="font-medium text-gray-700">Kích thước:</span>
-                  <p className="text-gray-600">{image.width} × {image.height} px</p>
+                  <p className="text-gray-600">
+                    {image.width} × {image.height} px
+                  </p>
                 </div>
                 <div>
                   <span className="font-medium text-gray-700">Dung lượng:</span>
@@ -669,7 +735,9 @@ function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
                   <p className="text-gray-600">{image.mimeType}</p>
                 </div>
                 <div>
-                  <span className="font-medium text-gray-700">Tải lên bởi:</span>
+                  <span className="font-medium text-gray-700">
+                    Tải lên bởi:
+                  </span>
                   <p className="text-gray-600">{image.uploaderName}</p>
                 </div>
               </div>
@@ -705,7 +773,12 @@ function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
                 <input
                   type="text"
                   value={formData.originalName}
-                  onChange={(e) => setFormData(prev => ({ ...prev, originalName: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      originalName: e.target.value,
+                    }))
+                  }
                   className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
@@ -717,7 +790,9 @@ function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
                 <textarea
                   rows={3}
                   value={formData.alt}
-                  onChange={(e) => setFormData(prev => ({ ...prev, alt: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, alt: e.target.value }))
+                  }
                   className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Mô tả hình ảnh cho SEO và accessibility..."
                 />
@@ -729,7 +804,12 @@ function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
                 </label>
                 <select
                   value={formData.category}
-                  onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value as any }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      category: e.target.value,
+                    }))
+                  }
                   className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="general">Tổng quát</option>
@@ -741,9 +821,19 @@ function ImageDetailModal({ image, onClose, onSave }: ImageDetailModalProps) {
 
               <div className="pt-4 border-t">
                 <div className="text-sm text-gray-600">
-                  <p><strong>Tên file gốc:</strong> {image.filename}</p>
-                  <p><strong>Ngày tải lên:</strong> {new Date(image.createdAt).toLocaleString('vi-VN')}</p>
-                  <p><strong>Cập nhật lần cuối:</strong> {image.updatedAt ? new Date(image.updatedAt).toLocaleString('vi-VN') : 'Chưa cập nhật'}</p>
+                  <p>
+                    <strong>Tên file gốc:</strong> {image.filename}
+                  </p>
+                  <p>
+                    <strong>Ngày tải lên:</strong>{' '}
+                    {new Date(image.createdAt).toLocaleString('vi-VN')}
+                  </p>
+                  <p>
+                    <strong>Cập nhật lần cuối:</strong>{' '}
+                    {image.updatedAt
+                      ? new Date(image.updatedAt).toLocaleString('vi-VN')
+                      : 'Chưa cập nhật'}
+                  </p>
                 </div>
               </div>
             </div>

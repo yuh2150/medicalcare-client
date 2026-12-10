@@ -1,85 +1,47 @@
 'use client';
+import { toPublicDoctor } from '@/services/models';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 
-import { useState, useEffect } from 'react';
+import { doctorApi, specialistApi } from '@/services';
+import type { Specialty } from '@/types/specialist';
+import { ArrowLeft, Calendar, Clock, MapPin, Phone, Users } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Users, Star, Phone, MapPin, Clock } from 'lucide-react';
-import { Container, Section, Breadcrumb } from '../layout';
-import { Button, ErrorMessage, Badge } from '../ui';
-import { HTMLContent } from '../ui/HTMLContent';
 import { DoctorCard } from '../doctors/DoctorCard';
-import { specialistApi, doctorApi } from '@/services';
-import { normalizeId, normalizeIds } from '@/lib/utils';
-import type { Specialty } from '@/types/specialist';
-import type { Doctor } from '@/types';
+import { Breadcrumb, Container, Section } from '../layout';
+import { Badge, Button, ErrorMessage } from '../ui';
+import { HTMLContent } from '../ui/HTMLContent';
 
 interface SpecialistDetailPageProps {
   specialistId: string;
 }
 
-export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps) {
-  const [specialist, setSpecialist] = useState<Specialty | null>(null);
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [doctorsLoading, setDoctorsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function SpecialistDetailPage({
+  specialistId,
+}: SpecialistDetailPageProps) {
+  const router = useRouter();
 
+  const detailQuery = useQuery({
+    queryKey: ['specialist', specialistId],
+    queryFn: () => specialistApi.getSpecialistById(specialistId),
+  });
+  const doctorQuery = useQuery({
+    queryKey: ['specialist-doctors', specialistId],
+    queryFn: async () =>
+      (await doctorApi.getDoctorsBySpecialty(specialistId)).map(toPublicDoctor),
+  });
+  const specialist: Specialty | undefined = detailQuery.data;
+  const doctors = doctorQuery.data ?? [];
+  const loading = detailQuery.isPending;
+  const doctorsLoading = doctorQuery.isPending;
+  const error =
+    detailQuery.error?.message ?? doctorQuery.error?.message ?? null;
   const breadcrumbItems = [
     { label: 'Trang Chủ', href: '/' },
     { label: 'Chuyên Khoa', href: '/specialists' },
-    { label: specialist?.name || 'Chi Tiết', href: '#' }
+    { label: specialist?.name || 'Chi Tiết', href: '#' },
   ];
-
-  useEffect(() => {
-    fetchSpecialistDetail();
-    fetchDoctorsBySpecialty();
-  }, [specialistId]);
-
-  const fetchSpecialistDetail = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const result = await specialistApi.getSpecialistById(specialistId);
-      
-      // Normalize IDs for compatibility
-      const transformedResult = normalizeId({
-        ...result,
-        doctors: result.doctors ? normalizeIds(result.doctors) : []
-      });
-      
-      setSpecialist(transformedResult);
-    } catch (err) {
-      console.error('Error fetching specialist detail:', err);
-      setError('Không thể tải thông tin chuyên khoa. Vui lòng thử lại sau.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchDoctorsBySpecialty = async () => {
-    try {
-      setDoctorsLoading(true);
-      
-      // Fetch doctors by specialty ID (use specialistId directly)
-      const doctorsResult = await doctorApi.getDoctorsBySpecialty(specialistId);
-      
-      // Transform doctors to match expected type
-      const transformedDoctors = doctorsResult.map(doctor => ({
-        ...doctor,
-        id: doctor.id || (doctor as any)._id || '',
-        specialty: typeof doctor.specialty === 'string' ? doctor.specialty : (doctor.specialty as any)?.name || ''
-      })) as Doctor[];
-      
-      setDoctors(transformedDoctors);
-    } catch (err) {
-      console.error('Error fetching doctors by specialty:', err);
-      // Don't show error for doctors, just log it
-      setDoctors([]);
-    } finally {
-      setDoctorsLoading(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -94,15 +56,18 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
             </div>
           </Container>
         </Section>
-        
+
         <div className="relative h-64 bg-gray-200 animate-pulse"></div>
-        
+
         <Section padding="lg">
           <Container>
             <div className="grid lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2 space-y-6">
                 {Array.from({ length: 3 }, (_, i) => (
-                  <div key={i} className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div
+                    key={i}
+                    className="h-4 bg-gray-200 rounded animate-pulse"
+                  ></div>
                 ))}
               </div>
               <div className="space-y-4">
@@ -121,7 +86,9 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
         <Section background="white" padding="lg">
           <Container>
             <div className="py-20 flex items-center justify-center">
-              <ErrorMessage message={error || 'Không tìm thấy thông tin chuyên khoa'} />
+              <ErrorMessage
+                message={error || 'Không tìm thấy thông tin chuyên khoa'}
+              />
             </div>
           </Container>
         </Section>
@@ -135,9 +102,9 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
       <Section background="white" padding="lg">
         <Container>
           <Breadcrumb items={breadcrumbItems} className="mb-6" />
-          
+
           <div className="flex items-center gap-4 mb-6">
-            <Link 
+            <Link
               href="/specialists"
               className="flex items-center gap-2 text-gray-600 hover:text-blue-600 transition-colors"
             >
@@ -148,23 +115,25 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
 
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div>
-              <h1 className="text-4xl font-bold text-gray-900 mb-4">{specialist.name}</h1>
+              <h1 className="text-4xl font-bold text-gray-900 mb-4">
+                {specialist.name}
+              </h1>
               {specialist.description && (
                 <div className="text-xl text-gray-600 max-w-2xl">
                   <HTMLContent content={specialist.description} />
                 </div>
               )}
             </div>
-            
+
             <div className="flex flex-col sm:flex-row gap-3">
               <Button
-                onClick={() => window.location.href = '/appointments/book'}
+                onClick={() => router.push('/appointments/book')}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-2xl font-semibold flex items-center gap-2"
               >
                 <Calendar className="w-5 h-5" />
                 Đặt Lịch Khám
               </Button>
-              
+
               <Button
                 variant="outline"
                 className="border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white px-8 py-3 rounded-2xl font-semibold"
@@ -198,7 +167,9 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
               {/* Detailed Description */}
               {specialist.detailedDescription && (
                 <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8 mb-8">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-6">Giới Thiệu Chuyên Khoa</h2>
+                  <h2 className="text-2xl font-bold text-gray-900 mb-6">
+                    Giới Thiệu Chuyên Khoa
+                  </h2>
                   <div className="prose prose-lg max-w-none text-gray-600 leading-relaxed">
                     <HTMLContent content={specialist.detailedDescription} />
                   </div>
@@ -208,15 +179,19 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
               {/* Services */}
               {specialist.services && specialist.services.length > 0 && (
                 <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8 mb-8">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-6">Dịch Vụ Chính</h2>
+                  <h2 className="text-2xl font-bold text-gray-900 mb-6">
+                    Dịch Vụ Chính
+                  </h2>
                   <div className="grid md:grid-cols-2 gap-4">
                     {specialist.services.map((service, index) => (
-                      <div 
+                      <div
                         key={index}
                         className="flex items-center gap-3 p-4 bg-blue-50 rounded-2xl border border-blue-100"
                       >
                         <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
-                        <span className="text-gray-800 font-medium">{service}</span>
+                        <span className="text-gray-800 font-medium">
+                          {service}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -229,11 +204,13 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
                   <h2 className="text-2xl font-bold text-gray-900">
                     Đội Ngũ Bác Sĩ {specialist.name}
                     {!doctorsLoading && doctors.length > 0 && (
-                      <span className="text-blue-600 ml-2">({doctors.length})</span>
+                      <span className="text-blue-600 ml-2">
+                        ({doctors.length})
+                      </span>
                     )}
                   </h2>
                   {doctors.length > 6 && (
-                    <Link 
+                    <Link
                       href={`/doctors?specialtyId=${specialist.id}&specialty=${encodeURIComponent(specialist.name)}`}
                       className="text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
                     >
@@ -242,11 +219,14 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
                     </Link>
                   )}
                 </div>
-                
+
                 {doctorsLoading ? (
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {Array.from({ length: 6 }, (_, i) => (
-                      <div key={i} className="bg-gray-50 rounded-2xl p-6 animate-pulse">
+                      <div
+                        key={i}
+                        className="bg-gray-50 rounded-2xl p-6 animate-pulse"
+                      >
                         <div className="flex items-center gap-4">
                           <div className="w-16 h-16 bg-gray-200 rounded-full"></div>
                           <div className="flex-1">
@@ -260,7 +240,11 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
                 ) : doctors.length > 0 ? (
                   <div className="space-y-4">
                     {doctors.slice(0, 6).map((doctor) => (
-                      <DoctorCard key={doctor.id} doctor={doctor} viewMode="list" />
+                      <DoctorCard
+                        key={doctor.id}
+                        doctor={doctor}
+                        viewMode="list"
+                      />
                     ))}
                   </div>
                 ) : (
@@ -283,8 +267,10 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
             <div className="space-y-6">
               {/* Quick Info Card */}
               <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-6 sticky top-6">
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Thông Tin Nhanh</h3>
-                
+                <h3 className="text-xl font-bold text-gray-900 mb-6">
+                  Thông Tin Nhanh
+                </h3>
+
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
@@ -308,7 +294,9 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
                     </div>
                     <div>
                       <div className="text-sm text-gray-600">Giờ hoạt động</div>
-                      <div className="font-semibold text-gray-900">24/7 Cấp cứu</div>
+                      <div className="font-semibold text-gray-900">
+                        24/7 Cấp cứu
+                      </div>
                     </div>
                   </div>
 
@@ -318,7 +306,9 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
                     </div>
                     <div>
                       <div className="text-sm text-gray-600">Địa điểm</div>
-                      <div className="font-semibold text-gray-900">Tầng 3-5, WebMedical</div>
+                      <div className="font-semibold text-gray-900">
+                        Tầng 3-5, WebMedical
+                      </div>
                     </div>
                   </div>
 
@@ -328,14 +318,16 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
                     </div>
                     <div>
                       <div className="text-sm text-gray-600">Liên hệ</div>
-                      <div className="font-semibold text-gray-900">+84 (028) 123-4567</div>
+                      <div className="font-semibold text-gray-900">
+                        +84 (028) 123-4567
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 <div className="pt-6 mt-6 border-t border-gray-200">
                   <Button
-                    onClick={() => window.location.href = '/appointments/book'}
+                    onClick={() => router.push('/appointments/book')}
                     className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-semibold flex items-center justify-center gap-2"
                   >
                     <Calendar className="w-5 h-5" />
@@ -362,8 +354,8 @@ export function SpecialistDetailPage({ specialistId }: SpecialistDetailPageProps
 
       {/* Floating CTA */}
       <div className="fixed bottom-6 right-6 z-50 lg:hidden">
-        <button 
-          onClick={() => window.location.href = '/appointments/book'}
+        <button
+          onClick={() => router.push('/appointments/book')}
           className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-4 rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 flex items-center gap-3 font-semibold"
         >
           <Calendar className="w-5 h-5" />

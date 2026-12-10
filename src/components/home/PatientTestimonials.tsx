@@ -1,37 +1,40 @@
-"use client";
-import { useState } from 'react';
+'use client';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import Image from 'next/image';
-import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 
 // Section Cảm nhận Bệnh nhân
 export function PatientTestimonials() {
   const [currentTestimonial, setCurrentTestimonial] = useState(0);
-  
+
   const testimonials = [
     {
       id: 1,
       name: 'Nguyễn Thị Hoa',
       condition: 'Bệnh nhân Tim mạch',
-      content: 'Sự chăm sóc tôi nhận được tại WebMedical thật đặc biệt. Các bác sĩ rất chu đáo, tận tình và giải thích mọi thứ một cách rõ ràng. Tôi cảm thấy được quan tâm thực sự.',
+      content:
+        'Sự chăm sóc tôi nhận được tại WebMedical thật đặc biệt. Các bác sĩ rất chu đáo, tận tình và giải thích mọi thứ một cách rõ ràng. Tôi cảm thấy được quan tâm thực sự.',
       rating: 5,
-      avatar: '/images/doctor.png'
+      avatar: '/images/doctor.png',
     },
     {
       id: 2,
       name: 'Trần Văn Nam',
       condition: 'Cấp cứu',
-      content: 'Thời gian phản hồi nhanh và đội ngũ chuyên nghiệp. Họ xử lý tình huống cấp cứu của tôi một cách chuyên nghiệp và đảm bảo tôi thoải mái trong suốt quá trình.',
+      content:
+        'Thời gian phản hồi nhanh và đội ngũ chuyên nghiệp. Họ xử lý tình huống cấp cứu của tôi một cách chuyên nghiệp và đảm bảo tôi thoải mái trong suốt quá trình.',
       rating: 5,
-      avatar: '/images/doctor.png'
+      avatar: '/images/doctor.png',
     },
     {
       id: 3,
       name: 'Lê Thị Mai',
       condition: 'Nhi khoa',
-      content: 'Đưa con em đến đây khiến tôi yên tâm. Đội ngũ nhi khoa rất tuyệt vời với trẻ em và tạo ra một môi trường thân thiện.',
+      content:
+        'Đưa con em đến đây khiến tôi yên tâm. Đội ngũ nhi khoa rất tuyệt vời với trẻ em và tạo ra một môi trường thân thiện.',
       rating: 5,
-      avatar: '/images/doctor.png'
-    }
+      avatar: '/images/doctor.png',
+    },
   ];
 
   const nextTestimonial = () => {
@@ -39,16 +42,21 @@ export function PatientTestimonials() {
   };
 
   const prevTestimonial = () => {
-    setCurrentTestimonial((prev) => (prev - 1 + testimonials.length) % testimonials.length);
+    setCurrentTestimonial(
+      (prev) => (prev - 1 + testimonials.length) % testimonials.length,
+    );
   };
 
   return (
     <section className="py-20 bg-linear-to-br from-blue-50 to-white">
       <div className="container mx-auto px-4">
         <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold text-gray-900 mb-4">Bệnh Nhân Nói Gì Về Chúng Tôi</h2>
+          <h2 className="text-4xl font-bold text-gray-900 mb-4">
+            Bệnh Nhân Nói Gì Về Chúng Tôi
+          </h2>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Những câu chuyện thật từ các bệnh nhân tin tưởng chúng tôi với sức khỏe của họ
+            Những câu chuyện thật từ các bệnh nhân tin tưởng chúng tôi với sức
+            khỏe của họ
           </p>
         </div>
 
@@ -58,16 +66,21 @@ export function PatientTestimonials() {
             <div className="text-center mb-8">
               {/* Sao đánh giá */}
               <div className="flex justify-center mb-6">
-                {[...Array(testimonials[currentTestimonial].rating)].map((_, i) => (
-                  <Star key={i} className="w-6 h-6 text-yellow-400 fill-current" />
-                ))}
+                {[...Array(testimonials[currentTestimonial].rating)].map(
+                  (_, i) => (
+                    <Star
+                      key={i}
+                      className="w-6 h-6 text-yellow-400 fill-current"
+                    />
+                  ),
+                )}
               </div>
-              
+
               {/* Trích dẫn */}
               <blockquote className="text-xl md:text-2xl text-gray-700 leading-relaxed mb-8 italic">
-                "{testimonials[currentTestimonial].content}"
+                &quot;{testimonials[currentTestimonial].content}&quot;
               </blockquote>
-              
+
               {/* Thông tin bệnh nhân */}
               <div className="flex items-center justify-center gap-4">
                 <div className="w-16 h-16 rounded-full overflow-hidden bg-linear-to-br from-blue-100 to-blue-200">

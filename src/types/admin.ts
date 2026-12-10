@@ -3,6 +3,7 @@ export type UserRole = 'admin' | 'doctor' | 'customer';
 
 // Admin related types - for users who can access admin panel
 export interface AdminUser {
+  _id?: string;
   id: string;
   name: string; // Tên người dùng (required)
   email: string; // Email (required, unique)
@@ -11,11 +12,11 @@ export interface AdminUser {
   role: UserRole; // Vai trò người dùng
   status: 'active' | 'inactive'; // Trạng thái tài khoản
   avatar?: string; // URL ảnh đại diện
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
   lastLogin?: string;
   // Specific fields for doctors
-  specialties?: { id: string; name: string; }[];
+  specialties?: { id: string; name: string }[];
   licenseNumber?: string;
   // Specific fields for customers
   dateOfBirth?: string;
@@ -24,20 +25,26 @@ export interface AdminUser {
 
 // Dashboard Statistics
 export interface DashboardStats {
+  orderStatuses: {
+    pending: number;
+    confirmed: number;
+    completed: number;
+    cancelled: number;
+  };
   orders: {
     total: number;
     today: number;
-    growth: number;
+    growth: number | null;
   };
   revenue: {
     total: number;
     today: number;
-    growth: number;
+    growth: number | null;
   };
   patients: {
     total: number;
     new: number;
-    growth: number;
+    growth: number | null;
   };
   bookings: {
     total: number;
@@ -83,24 +90,21 @@ export interface Patient {
 }
 
 // Doctor Status Enum
-export type DoctorStatus = 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE' | 'SUSPENDED';
+export type DoctorStatus = 'active' | 'inactive' | 'on_leave' | 'retired';
 
 // Academic Titles
-export type AcademicTitle = 
-  | 'Giáo sư' 
-  | 'Phó Giáo sư' 
-  | 'Tiến sĩ' 
-  | 'Thạc sĩ' 
-  | 'Bác sĩ' 
-  | 'Bác sĩ Chuyên khoa I' 
+export type AcademicTitle =
+  | 'Giáo sư'
+  | 'Phó Giáo sư'
+  | 'Tiến sĩ'
+  | 'Thạc sĩ'
+  | 'Bác sĩ'
+  | 'Bác sĩ Chuyên khoa I'
   | 'Bác sĩ Chuyên khoa II';
 
 // Academic Degrees
-export type AcademicDegree = 
-  | 'Tiến sĩ Y khoa' 
-  | 'Thạc sĩ Y khoa' 
-  | 'Bác sĩ Y khoa' 
-  | 'Cử nhân Y khoa';
+export type AcademicDegree =
+  'Tiến sĩ Y khoa' | 'Thạc sĩ Y khoa' | 'Bác sĩ Y khoa' | 'Cử nhân Y khoa';
 
 // Doctors Management
 export interface Doctor {
@@ -161,17 +165,24 @@ export interface OrderItem {
   total: number;
 }
 
-export type AppointmentStatus = 'scheduled' | 'confirmed' | 'in-progress' | 'completed' | 'cancelled' | 'no-show';
+export type AppointmentStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'in-progress'
+  | 'completed'
+  | 'cancelled'
+  | 'no-show';
 
 // Appointments Management
 export interface Appointment {
-  id?: string; // For regular databases
+  cancelReason?: string;
+  id: string; // Canonical API ID
   _id?: string; // For MongoDB
   customerId: string; // Customer/Patient ID
   customerName: string; // Customer/Patient name
   customerPhone?: string; // Customer phone
   doctorId: string; // Doctor ID
-  doctorName: string | any; // Doctor name (populated) - can be string or object
+  doctorName: string; // Doctor name (populated) - can be string or object
   specialtyName: string; // Specialty name (populated)
   planId: string; // Plan ID
   date: string; // Appointment date (YYYY-MM-DD)
@@ -241,15 +252,15 @@ export interface AuditLog {
   entityId: string;
   userId: string;
   userName: string;
-  userRole: 'admin' | 'manager' | 'staff';
+  userRole: 'admin' | 'doctor' | 'customer' | 'anonymous';
   level: 'info' | 'success' | 'warning' | 'error';
   message: string;
   details: {
     ip: string;
     userAgent: string;
     changes?: {
-      before: any;
-      after: any;
+      before: unknown;
+      after: unknown;
     };
   };
   createdAt: string;
@@ -289,14 +300,14 @@ export interface ApiFilter {
   page: number;
   limit: number;
   search?: string;
-  [key: string]: any;
+  [key: string]: string | number | boolean | undefined;
 }
 
 // Bulk Actions
 export interface BulkAction {
   key: string;
   label: string;
-  icon?: React.ComponentType<any>;
+  icon?: React.ElementType;
   danger?: boolean;
   action?: string;
   ids?: string[];
@@ -315,14 +326,25 @@ export interface AdminAuthResponse {
 }
 
 // Permissions
-export type Permission = 
-  | 'users.read' | 'users.write' | 'users.delete'
-  | 'doctors.read' | 'doctors.write' | 'doctors.delete'
-  | 'appointments.read' | 'appointments.write' | 'appointments.delete'
-  | 'orders.read' | 'orders.write' | 'orders.delete'
-  | 'news.read' | 'news.write' | 'news.delete'
+export type Permission =
+  | 'users.read'
+  | 'users.write'
+  | 'users.delete'
+  | 'doctors.read'
+  | 'doctors.write'
+  | 'doctors.delete'
+  | 'appointments.read'
+  | 'appointments.write'
+  | 'appointments.delete'
+  | 'orders.read'
+  | 'orders.write'
+  | 'orders.delete'
+  | 'news.read'
+  | 'news.write'
+  | 'news.delete'
   | 'audit.read'
-  | 'admin.read' | 'admin.write';
+  | 'admin.read'
+  | 'admin.write';
 
 export interface RolePermissions {
   admin: Permission[];
@@ -345,6 +367,6 @@ export interface Plan {
   date: string; // Ngày làm việc (YYYY-MM-DD)
   timeSlots: TimeSlot[]; // Danh sách khung giờ với trạng thái booking
   notes?: string; // Ghi chú (max 500 chars)
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
 }

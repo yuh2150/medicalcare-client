@@ -67,6 +67,7 @@ export interface News {
   content?: string;
   author?: string;
   tags?: string[];
+  featuredImage?: string;
 }
 
 export interface HomePageData {
@@ -99,7 +100,7 @@ export interface CreateSpecialistRequest {
   description?: string;
 }
 
-export interface UpdateSpecialistRequest extends Partial<CreateSpecialistRequest> {}
+export type UpdateSpecialistRequest = Partial<CreateSpecialistRequest>;
 
 export interface CreateDoctorRequest {
   name: string;
@@ -111,4 +112,4 @@ export interface CreateDoctorRequest {
   schedule?: string[];
 }
 
-export interface UpdateDoctorRequest extends Partial<CreateDoctorRequest> {}
+export type UpdateDoctorRequest = Partial<CreateDoctorRequest>;

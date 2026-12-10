@@ -1,8 +1,7 @@
 'use client';
 
-import React from 'react';
+import { Shield, ShoppingCart, Stethoscope } from 'lucide-react';
 import { useAdmin } from '../../../context/AdminContext';
-import { Shield, User, Stethoscope, ShoppingCart } from 'lucide-react';
 
 export default function TestRolesPage() {
   const { user, hasRole, canAccessAdmin } = useAdmin();
@@ -40,7 +39,9 @@ export default function TestRolesPage() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <span className="text-sm font-medium text-blue-700">Email:</span>
+                <span className="text-sm font-medium text-blue-700">
+                  Email:
+                </span>
                 <p className="text-blue-900">{user.email}</p>
               </div>
               <div>
@@ -52,7 +53,9 @@ export default function TestRolesPage() {
                 <p className="text-blue-900 font-semibold">{user.role}</p>
               </div>
               <div>
-                <span className="text-sm font-medium text-blue-700">Trạng thái:</span>
+                <span className="text-sm font-medium text-blue-700">
+                  Trạng thái:
+                </span>
                 <p className="text-blue-900">{user.status}</p>
               </div>
             </div>
@@ -63,42 +66,60 @@ export default function TestRolesPage() {
             <div className="bg-white border border-gray-200 rounded-lg p-6">
               <div className="flex items-center mb-4">
                 <Shield className="h-8 w-8 text-red-500 mr-3" />
-                <h3 className="text-lg font-semibold text-gray-900">Admin Role</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Admin Role
+                </h3>
               </div>
-              <div className={`px-3 py-1 rounded-full text-sm font-medium inline-block ${
-                hasRole('admin') 
-                  ? 'bg-green-100 text-green-800' 
-                  : 'bg-red-100 text-red-800'
-              }`}>
-                {hasRole('admin') ? '✓ Có quyền Admin' : '✗ Không có quyền Admin'}
+              <div
+                className={`px-3 py-1 rounded-full text-sm font-medium inline-block ${
+                  hasRole('admin')
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-red-100 text-red-800'
+                }`}
+              >
+                {hasRole('admin')
+                  ? '✓ Có quyền Admin'
+                  : '✗ Không có quyền Admin'}
               </div>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-lg p-6">
               <div className="flex items-center mb-4">
                 <Stethoscope className="h-8 w-8 text-blue-500 mr-3" />
-                <h3 className="text-lg font-semibold text-gray-900">Doctor Role</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Doctor Role
+                </h3>
               </div>
-              <div className={`px-3 py-1 rounded-full text-sm font-medium inline-block ${
-                hasRole('doctor') 
-                  ? 'bg-green-100 text-green-800' 
-                  : 'bg-red-100 text-red-800'
-              }`}>
-                {hasRole('doctor') ? '✓ Có quyền Doctor' : '✗ Không có quyền Doctor'}
+              <div
+                className={`px-3 py-1 rounded-full text-sm font-medium inline-block ${
+                  hasRole('doctor')
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-red-100 text-red-800'
+                }`}
+              >
+                {hasRole('doctor')
+                  ? '✓ Có quyền Doctor'
+                  : '✗ Không có quyền Doctor'}
               </div>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-lg p-6">
               <div className="flex items-center mb-4">
                 <ShoppingCart className="h-8 w-8 text-green-500 mr-3" />
-                <h3 className="text-lg font-semibold text-gray-900">Customer Role</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Customer Role
+                </h3>
               </div>
-              <div className={`px-3 py-1 rounded-full text-sm font-medium inline-block ${
-                hasRole('customer') 
-                  ? 'bg-green-100 text-green-800' 
-                  : 'bg-red-100 text-red-800'
-              }`}>
-                {hasRole('customer') ? '✓ Có quyền Customer' : '✗ Không có quyền Customer'}
+              <div
+                className={`px-3 py-1 rounded-full text-sm font-medium inline-block ${
+                  hasRole('customer')
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-red-100 text-red-800'
+                }`}
+              >
+                {hasRole('customer')
+                  ? '✓ Có quyền Customer'
+                  : '✗ Không có quyền Customer'}
               </div>
             </div>
           </div>
@@ -108,13 +129,15 @@ export default function TestRolesPage() {
             <h2 className="text-xl font-semibold text-yellow-900 mb-4">
               Kiểm tra quyền truy cập Admin Panel
             </h2>
-            <div className={`px-4 py-2 rounded-lg text-sm font-medium inline-block ${
-              canAccessAdmin() 
-                ? 'bg-green-100 text-green-800' 
-                : 'bg-red-100 text-red-800'
-            }`}>
-              {canAccessAdmin() 
-                ? '✓ Có thể truy cập Admin Panel (Admin hoặc Doctor)' 
+            <div
+              className={`px-4 py-2 rounded-lg text-sm font-medium inline-block ${
+                canAccessAdmin()
+                  ? 'bg-green-100 text-green-800'
+                  : 'bg-red-100 text-red-800'
+              }`}
+            >
+              {canAccessAdmin()
+                ? '✓ Có thể truy cập Admin Panel (Admin hoặc Doctor)'
                 : '✗ Không thể truy cập Admin Panel (chỉ Customer)'}
             </div>
           </div>
@@ -127,14 +150,18 @@ export default function TestRolesPage() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <span className="text-sm font-medium text-blue-700">Chuyên khoa:</span>
+                  <span className="text-sm font-medium text-blue-700">
+                    Chuyên khoa:
+                  </span>
                   <p className="text-blue-900">
-                    {user.specialties.map(s => s.name).join(', ')}
+                    {user.specialties.map((s) => s.name).join(', ')}
                   </p>
                 </div>
                 {user.licenseNumber && (
                   <div>
-                    <span className="text-sm font-medium text-blue-700">Số giấy phép:</span>
+                    <span className="text-sm font-medium text-blue-700">
+                      Số giấy phép:
+                    </span>
                     <p className="text-blue-900">{user.licenseNumber}</p>
                   </div>
                 )}
@@ -148,7 +175,8 @@ export default function TestRolesPage() {
                 Thông tin Customer
               </h2>
               <p className="text-green-700">
-                Customer không có quyền truy cập Admin Panel. Chỉ có thể sử dụng các tính năng dành cho khách hàng.
+                Customer không có quyền truy cập Admin Panel. Chỉ có thể sử dụng
+                các tính năng dành cho khách hàng.
               </p>
             </div>
           )}

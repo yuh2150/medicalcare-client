@@ -1,20 +1,19 @@
 'use client';
+import { errorMessage } from '@/services/config';
+import Link from 'next/link';
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { AlertCircle, Eye, EyeOff, Shield } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import * as yup from 'yup';
 import { useAdmin } from '../../../context/AdminContext';
 import { AdminLoginRequest } from '../../../types/admin';
-import { Eye, EyeOff, Shield, AlertCircle } from 'lucide-react';
 
 // Validation schema
 const loginSchema = yup.object({
-  email: yup
-    .string()
-    .required('Email là bắt buộc')
-    .email('Email không hợp lệ'),
+  email: yup.string().required('Email là bắt buộc').email('Email không hợp lệ'),
   password: yup
     .string()
     .required('Mật khẩu là bắt buộc')
@@ -39,7 +38,8 @@ const AdminLoginPage: React.FC = () => {
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      const redirectPath = sessionStorage.getItem('adminRedirectAfterLogin') || '/admin/dashboard';
+      const redirectPath =
+        sessionStorage.getItem('adminRedirectAfterLogin') || '/admin/dashboard';
       sessionStorage.removeItem('adminRedirectAfterLogin');
       router.push(redirectPath);
     }
@@ -49,11 +49,13 @@ const AdminLoginPage: React.FC = () => {
     try {
       setApiError('');
       await login(data);
-      
+
       // Redirect will be handled by useEffect
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Admin login error:', error);
-      setApiError(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.');
+      setApiError(
+        errorMessage(error) || 'Đăng nhập thất bại. Vui lòng thử lại.',
+      );
     }
   };
 
@@ -82,7 +84,10 @@ const AdminLoginPage: React.FC = () => {
         </div>
 
         {/* Form */}
-        <form className="mt-8 space-y-6 bg-white p-8 rounded-xl shadow-lg" onSubmit={handleSubmit(onSubmit)}>
+        <form
+          className="mt-8 space-y-6 bg-white p-8 rounded-xl shadow-lg"
+          onSubmit={handleSubmit(onSubmit)}
+        >
           {/* API Error */}
           {apiError && (
             <div className="bg-red-50 border border-red-200 rounded-md p-4 flex items-center">
@@ -93,7 +98,10 @@ const AdminLoginPage: React.FC = () => {
 
           {/* Email Field */}
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="email"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Email
             </label>
             <input
@@ -101,21 +109,26 @@ const AdminLoginPage: React.FC = () => {
               type="email"
               id="email"
               className={`block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${
-                errors.email 
-                  ? 'border-red-300 focus:ring-red-500 focus:border-red-500' 
+                errors.email
+                  ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
                   : 'border-gray-300'
               }`}
               placeholder="Nhập email admin"
               autoComplete="email"
             />
             {errors.email && (
-              <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
+              <p className="mt-1 text-sm text-red-600">
+                {errors.email.message}
+              </p>
             )}
           </div>
 
           {/* Password Field */}
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
               Mật khẩu
             </label>
             <div className="relative">
@@ -124,8 +137,8 @@ const AdminLoginPage: React.FC = () => {
                 type={showPassword ? 'text' : 'password'}
                 id="password"
                 className={`block w-full px-3 py-2 pr-10 border rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${
-                  errors.password 
-                    ? 'border-red-300 focus:ring-red-500 focus:border-red-500' 
+                  errors.password
+                    ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
                     : 'border-gray-300'
                 }`}
                 placeholder="Nhập mật khẩu"
@@ -144,7 +157,9 @@ const AdminLoginPage: React.FC = () => {
               </button>
             </div>
             {errors.password && (
-              <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+              <p className="mt-1 text-sm text-red-600">
+                {errors.password.message}
+              </p>
             )}
           </div>
 
@@ -156,7 +171,10 @@ const AdminLoginPage: React.FC = () => {
               type="checkbox"
               className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
             />
-            <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
+            <label
+              htmlFor="remember-me"
+              className="ml-2 block text-sm text-gray-900"
+            >
               Ghi nhớ đăng nhập
             </label>
           </div>
@@ -194,8 +212,8 @@ const AdminLoginPage: React.FC = () => {
                 </h3>
                 <div className="mt-2 text-sm text-yellow-700">
                   <p>
-                    Đây là khu vực quản trị có quyền truy cập hạn chế. 
-                    Vui lòng không chia sẻ thông tin đăng nhập với người khác.
+                    Đây là khu vực quản trị có quyền truy cập hạn chế. Vui lòng
+                    không chia sẻ thông tin đăng nhập với người khác.
                   </p>
                 </div>
               </div>
@@ -205,12 +223,12 @@ const AdminLoginPage: React.FC = () => {
 
         {/* Back to main site */}
         <div className="text-center">
-          <a 
+          <Link
             href="/"
             className="text-sm text-indigo-600 hover:text-indigo-500 transition duration-200"
           >
             ← Quay lại trang chủ
-          </a>
+          </Link>
         </div>
       </div>
     </div>

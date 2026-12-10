@@ -1,62 +1,61 @@
 'use client';
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
-import { useState, useEffect } from 'react';
-import { Calendar, Clock, ArrowRight, Search } from 'lucide-react';
 import { specialistApi } from '@/services';
-import type { Specialty } from '@/types/specialist';
+import { ArrowRight, Calendar, Clock, Search } from 'lucide-react';
+import { useState } from 'react';
 
 interface QuickBookingWidgetProps {
   className?: string;
 }
 
-export function QuickBookingWidget({ className = '' }: QuickBookingWidgetProps) {
-  const [specialties, setSpecialties] = useState<Specialty[]>([]);
+export function QuickBookingWidget({
+  className = '',
+}: QuickBookingWidgetProps) {
+  const router = useRouter();
+
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
-  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    fetchSpecialties();
-  }, []);
-
-  const fetchSpecialties = async () => {
-    try {
-      setLoading(true);
-      const result = await specialistApi.getSpecialists({ page: 1, limit: 10 });
-      setSpecialties(result.data || []);
-    } catch (err) {
-      console.error('Error fetching specialties:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const specialtyQuery = useQuery({
+    queryKey: ['specialties', 'quick'],
+    queryFn: () => specialistApi.getAllSpecialists(),
+  });
+  const specialties = specialtyQuery.data ?? [];
+  const loading = specialtyQuery.isPending;
   const handleQuickBook = () => {
     if (selectedSpecialty) {
-      window.location.href = `/appointments/book?specialtyId=${selectedSpecialty}`;
+      router.push(`/appointments/book?specialtyId=${selectedSpecialty}`);
     } else {
-      window.location.href = '/appointments/book';
+      router.push('/appointments/book');
     }
   };
 
   return (
-    <div className={`bg-white rounded-3xl shadow-lg border border-gray-100 p-8 ${className}`}>
+    <div
+      className={`bg-white rounded-3xl shadow-lg border border-gray-100 p-8 ${className}`}
+    >
       <div className="text-center mb-6">
         <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Calendar className="w-8 h-8 text-blue-600" />
         </div>
-        <h3 className="text-2xl font-bold text-gray-900 mb-2">Đặt Lịch Nhanh</h3>
+        <h3 className="text-2xl font-bold text-gray-900 mb-2">
+          Đặt Lịch Nhanh
+        </h3>
         <p className="text-gray-600">Chọn chuyên khoa và đặt lịch ngay</p>
       </div>
 
       <div className="space-y-4">
         {/* Specialty Selection */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="quick-booking-specialty" className="block text-sm font-medium text-gray-700 mb-2">
             Chuyên khoa (tùy chọn)
           </label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
             <select
+              id="quick-booking-specialty"
               value={selectedSpecialty}
               onChange={(e) => setSelectedSpecialty(e.target.value)}
               className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
@@ -64,12 +63,16 @@ export function QuickBookingWidget({ className = '' }: QuickBookingWidgetProps) 
             >
               <option value="">Chọn chuyên khoa...</option>
               {specialties.map((specialty) => (
-                <option key={specialty.id || specialty._id} value={specialty.id || specialty._id}>
+                <option
+                  key={specialty.id || specialty._id}
+                  value={specialty.id || specialty._id}
+                >
                   {specialty.name}
                 </option>
               ))}
             </select>
           </div>
+          {specialtyQuery.error && <p role="alert" className="text-sm text-red-600 mt-2">{specialtyQuery.error.message}</p>}
         </div>
 
         {/* Quick Stats */}
@@ -104,10 +107,13 @@ export function QuickBookingWidget({ className = '' }: QuickBookingWidgetProps) 
         {/* Alternative Links */}
         <div className="text-center text-sm text-gray-500">
           Hoặc{' '}
-          <a href="/doctors" className="text-blue-600 hover:text-blue-700 font-medium">
+          <Link
+            href="/doctors"
+            className="text-blue-600 hover:text-blue-700 font-medium"
+          >
             tìm bác sĩ
-          </a>
-          {' '}phù hợp với bạn
+          </Link>{' '}
+          phù hợp với bạn
         </div>
       </div>
     </div>

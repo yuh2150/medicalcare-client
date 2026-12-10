@@ -1,5 +1,5 @@
+import { AlertCircle, ChevronDown, Eye, EyeOff, Search } from 'lucide-react';
 import React from 'react';
-import { AlertCircle, Eye, EyeOff, Search, ChevronDown } from 'lucide-react';
 
 // ====================
 // FORM COMPONENTS
@@ -19,10 +19,15 @@ interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
   children: React.ReactNode;
 }
 
-export function Label({ required, children, className = '', ...props }: LabelProps) {
+export function Label({
+  required,
+  children,
+  className = '',
+  ...props
+}: LabelProps) {
   return (
-    <label 
-      className={`block text-sm font-medium text-gray-700 ${className}`} 
+    <label
+      className={`block text-sm font-medium text-gray-700 ${className}`}
       {...props}
     >
       {children}
@@ -37,15 +42,15 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
   helperText?: string;
 }
 
-export function Textarea({ 
-  label, 
-  error, 
-  helperText, 
-  className = '', 
-  ...props 
+export function Textarea({
+  label,
+  error,
+  helperText,
+  className = '',
+  ...props
 }: TextareaProps) {
   const textareaClasses = `
-    block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400 
+    block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400 text-gray-900
     focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 
     transition-colors duration-200
     ${error ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300'}
@@ -77,17 +82,17 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   placeholder?: string;
 }
 
-export function Select({ 
-  label, 
-  error, 
-  helperText, 
-  options, 
+export function Select({
+  label,
+  error,
+  helperText,
+  options,
   placeholder,
-  className = '', 
-  ...props 
+  className = '',
+  ...props
 }: SelectProps) {
   const selectClasses = `
-    block w-full px-3 py-2 border rounded-md shadow-sm
+    block w-full px-3 py-2 border rounded-md shadow-sm text-gray-900
     focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 
     transition-colors duration-200 bg-white
     ${error ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300'}
@@ -105,8 +110,8 @@ export function Select({
             </option>
           )}
           {options.map((option) => (
-            <option 
-              key={option.value} 
+            <option
+              key={option.value}
               value={option.value}
               disabled={option.disabled}
             >
@@ -129,23 +134,26 @@ export function Select({
   );
 }
 
-interface PasswordInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
+interface PasswordInputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'type'
+> {
   label?: string;
   error?: string;
   helperText?: string;
 }
 
-export function PasswordInput({ 
-  label, 
-  error, 
-  helperText, 
-  className = '', 
-  ...props 
+export function PasswordInput({
+  label,
+  error,
+  helperText,
+  className = '',
+  ...props
 }: PasswordInputProps) {
   const [showPassword, setShowPassword] = React.useState(false);
 
   const inputClasses = `
-    block w-full px-3 py-2 pr-10 border rounded-md shadow-sm placeholder-gray-400 
+    block w-full px-3 py-2 pr-10 border rounded-md shadow-sm placeholder-gray-400 text-gray-900
     focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 
     transition-colors duration-200
     ${error ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300'}
@@ -156,10 +164,10 @@ export function PasswordInput({
     <FormGroup>
       {label && <Label>{label}</Label>}
       <div className="relative">
-        <input 
+        <input
           type={showPassword ? 'text' : 'password'}
-          className={inputClasses} 
-          {...props} 
+          className={inputClasses}
+          {...props}
         />
         <button
           type="button"
@@ -186,16 +194,19 @@ export function PasswordInput({
   );
 }
 
-interface SearchInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
+interface SearchInputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'type'
+> {
   onSearch?: (value: string) => void;
   loading?: boolean;
 }
 
-export function SearchInput({ 
-  onSearch, 
+export function SearchInput({
+  onSearch,
   loading = false,
-  className = '', 
-  ...props 
+  className = '',
+  ...props
 }: SearchInputProps) {
   const [value, setValue] = React.useState('');
 
@@ -217,7 +228,7 @@ export function SearchInput({
         onChange={(e) => setValue(e.target.value)}
         onKeyPress={handleKeyPress}
         className={`
-          block w-full pl-10 pr-12 py-2 border border-gray-300 rounded-md 
+          block w-full pl-10 pr-12 py-2 border border-gray-300 rounded-md text-gray-900
           placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 
           focus:border-blue-500 transition-colors duration-200 ${className}
         `}
@@ -241,11 +252,11 @@ interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
   description?: string;
 }
 
-export function Checkbox({ 
-  label, 
-  description, 
-  className = '', 
-  ...props 
+export function Checkbox({
+  label,
+  description,
+  className = '',
+  ...props
 }: CheckboxProps) {
   return (
     <div className="flex items-start">
@@ -264,9 +275,7 @@ export function Checkbox({
           {label && (
             <label className="font-medium text-gray-700">{label}</label>
           )}
-          {description && (
-            <p className="text-gray-500">{description}</p>
-          )}
+          {description && <p className="text-gray-500">{description}</p>}
         </div>
       )}
     </div>
@@ -281,12 +290,12 @@ interface RadioGroupProps {
   className?: string;
 }
 
-export function RadioGroup({ 
-  name, 
-  options, 
-  value, 
-  onChange, 
-  className = '' 
+export function RadioGroup({
+  name,
+  options,
+  value,
+  onChange,
+  className = '',
 }: RadioGroupProps) {
   return (
     <div className={`space-y-4 ${className}`}>
@@ -324,15 +333,15 @@ interface FileUploadProps {
   error?: string;
 }
 
-export function FileUpload({ 
-  accept, 
-  multiple = false, 
-  onFileSelect, 
+export function FileUpload({
+  accept,
+  multiple = false,
+  onFileSelect,
   maxSize = 10,
   label,
   helperText,
   error,
-  ...props 
+  ...props
 }: FileUploadProps) {
   const [isDragOver, setIsDragOver] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -341,7 +350,7 @@ export function FileUpload({
     if (!files) return;
 
     const fileArray = Array.from(files);
-    const validFiles = fileArray.filter(file => {
+    const validFiles = fileArray.filter((file) => {
       const sizeMB = file.size / 1024 / 1024;
       return sizeMB <= maxSize;
     });
@@ -371,11 +380,12 @@ export function FileUpload({
         className={`
           border-2 border-dashed rounded-lg p-6 text-center cursor-pointer
           transition-colors duration-200
-          ${isDragOver 
-            ? 'border-blue-400 bg-blue-50' 
-            : error 
-              ? 'border-red-300 bg-red-50' 
-              : 'border-gray-300 hover:border-blue-400 hover:bg-blue-50'
+          ${
+            isDragOver
+              ? 'border-blue-400 bg-blue-50'
+              : error
+                ? 'border-red-300 bg-red-50'
+                : 'border-gray-300 hover:border-blue-400 hover:bg-blue-50'
           }
         `}
         onDrop={handleDrop}
@@ -394,8 +404,18 @@ export function FileUpload({
         />
         <div className="space-y-2">
           <div className="text-gray-600">
-            <svg className="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-              <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              className="mx-auto h-12 w-12 text-gray-400"
+              stroke="currentColor"
+              fill="none"
+              viewBox="0 0 48 48"
+            >
+              <path
+                d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </div>
           <div className="text-sm text-gray-600">
@@ -404,9 +424,7 @@ export function FileUpload({
             </span>{' '}
             or drag and drop
           </div>
-          <p className="text-xs text-gray-500">
-            Max file size: {maxSize}MB
-          </p>
+          <p className="text-xs text-gray-500">Max file size: {maxSize}MB</p>
         </div>
       </div>
       {error && (
@@ -427,8 +445,12 @@ export function FileUpload({
 // ====================
 
 export const validators = {
-  required: (value: any) => {
-    if (!value || (typeof value === 'string' && !value.trim())) {
+  required: (value: unknown) => {
+    if (
+      value === null ||
+      value === undefined ||
+      (typeof value === 'string' && !value.trim())
+    ) {
       return 'This field is required';
     }
     return null;
@@ -461,7 +483,7 @@ export const validators = {
       return message;
     }
     return null;
-  }
+  },
 };
 
 // ====================
@@ -470,40 +492,44 @@ export const validators = {
 
 interface UseFormOptions<T> {
   initialValues: T;
-  validators?: Partial<Record<keyof T, ((value: any) => string | null)[]>>;
+  validators?: { [K in keyof T]?: ((value: T[K]) => string | null)[] };
 }
 
-export function useForm<T extends Record<string, any>>({ 
-  initialValues, 
-  validators: validatorRules = {} 
+export function useForm<T extends object>({
+  initialValues,
+  validators: validatorRules = {},
 }: UseFormOptions<T>) {
   const [values, setValues] = React.useState<T>(initialValues);
-  const [errors, setErrors] = React.useState<Partial<Record<keyof T, string>>>({});
-  const [touched, setTouchedState] = React.useState<Partial<Record<keyof T, boolean>>>({});
+  const [errors, setErrors] = React.useState<Partial<Record<keyof T, string>>>(
+    {},
+  );
+  const [touched, setTouchedState] = React.useState<
+    Partial<Record<keyof T, boolean>>
+  >({});
 
-  const setValue = (name: keyof T, value: any) => {
-    setValues(prev => ({ ...prev, [name]: value }));
-    
+  const setValue = <K extends keyof T>(name: K, value: T[K]) => {
+    setValues((prev) => ({ ...prev, [name]: value }));
+
     // Clear error when user starts typing
     if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: undefined }));
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
   };
 
   const setTouched = (name: keyof T) => {
-    setTouchedState(prev => ({ ...prev, [name]: true }));
+    setTouchedState((prev) => ({ ...prev, [name]: true }));
   };
 
-  const validateField = (name: keyof T, value: any) => {
+  const validateField = <K extends keyof T>(name: K, value: T[K]) => {
     const fieldValidators = validatorRules[name] || [];
-    
+
     for (const validator of fieldValidators) {
       const error = validator(value);
       if (error) {
         return error;
       }
     }
-    
+
     return null;
   };
 
@@ -511,7 +537,7 @@ export function useForm<T extends Record<string, any>>({
     const newErrors: Partial<Record<keyof T, string>> = {};
     let isValid = true;
 
-    Object.keys(values).forEach(key => {
+    Object.keys(values).forEach((key) => {
       const fieldName = key as keyof T;
       const error = validateField(fieldName, values[fieldName]);
       if (error) {
@@ -538,6 +564,6 @@ export function useForm<T extends Record<string, any>>({
     setTouched,
     validateAll,
     reset,
-    isValid: Object.keys(errors).length === 0
+    isValid: Object.keys(errors).length === 0,
   };
 }

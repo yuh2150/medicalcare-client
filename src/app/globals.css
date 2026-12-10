@@ -212,89 +212,6 @@ html {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* CKEditor 5 Custom Styles */
-.ck-editor {
-  border-radius: 8px !important;
-  overflow: hidden;
-}
-
-.ck-editor__editable {
-  min-height: 200px !important;
-  padding: 16px !important;
-  font-size: 14px !important;
-  line-height: 1.6 !important;
-  border: none !important;
-}
-
-.ck-toolbar {
-  border: none !important;
-  background: #f8f9fa !important;
-  padding: 12px !important;
-  border-bottom: 1px solid #e5e7eb !important;
-}
-
-.ck-button {
-  border-radius: 4px !important;
-  margin: 2px !important;
-}
-
-.ck-button:hover {
-  background: #e5e7eb !important;
-}
-
-.ck-button.ck-on {
-  background: #3b82f6 !important;
-  color: white !important;
-}
-
-.ck-dropdown__panel {
-  border-radius: 8px !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
-}
-
-.ck-content {
-  font-family: inherit !important;
-}
-
-.ck-content h1, .ck-content h2, .ck-content h3 {
-  color: #1f2937 !important;
-  font-weight: 600 !important;
-  margin: 1em 0 0.5em 0 !important;
-}
-
-.ck-content p {
-  margin: 0.5em 0 !important;
-}
-
-.ck-content ul, .ck-content ol {
-  margin: 0.5em 0 !important;
-  padding-left: 2em !important;
-}
-
-.ck-content blockquote {
-  border-left: 4px solid #3b82f6 !important;
-  margin: 1em 0 !important;
-  padding: 0.5em 0 0.5em 1em !important;
-  background: #f8fafc !important;
-  font-style: italic !important;
-}
-
-.ck-content table {
-  border-collapse: collapse !important;
-  margin: 1em 0 !important;
-  width: 100% !important;
-}
-
-.ck-content table td, .ck-content table th {
-  border: 1px solid #d1d5db !important;
-  padding: 8px 12px !important;
-}
-
-.ck-content table th {
-  background: #f3f4f6 !important;
-  font-weight: 600 !important;
-}
-
 /* HTMLContent Custom Styles */
 .prose {
   color: inherit;
@@ -396,6 +313,164 @@ html {
 
 .prose tr:last-child td {
   border-bottom: none;
+}
+
+/* Improve contrast for form fields and labels */
+label, .form-label {
+  font-weight: 600;
+}
+
+input, textarea, select {
+  color: #111827;
+  font-weight: 500;
+}
+
+button {
+  font-weight: 500;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #6b7280; /* stronger placeholder color */
+  opacity: 1;
+}
+
+/* Form controls border and background for clearer visibility */
+input, textarea, select {
+  background-color: transparent;
+  border: 1px solid #d1d5db; /* slightly darker border */
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--medical-blue);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+}
+
+/* Muted text should still be readable */
+.text-muted, .muted {
+  color: #6b7280;
+}
+
+/* Disabled form controls: more visible, not washed out */
+input:disabled, textarea:disabled, select:disabled {
+  background-color: #f3f4f6; /* light gray */
+  color: #6b7280; /* readable gray */
+  opacity: 1;
+}
+
+/* Slightly stronger section separation and subtle elevation */
+.section-card, .card, .bg-white {
+  box-shadow: 0 6px 18px rgba(16,24,40,0.06);
+}
+
+/* Ensure utility-class combos (e.g. "appearance-none bg-white" inputs) have sufficient contrast */
+.appearance-none.bg-white,
+input.appearance-none.bg-white,
+select.appearance-none.bg-white,
+textarea.appearance-none.bg-white {
+  color: #111827; /* strong primary text */
+  font-weight: 500;
+}
+
+.appearance-none.bg-white::placeholder,
+input.appearance-none.bg-white::placeholder,
+textarea.appearance-none.bg-white::placeholder {
+  color: #6B7280;
+  opacity: 1;
+}
+
+/* Inputs using rounded-2xl + border-gray-300 utility combo */
+input.rounded-2xl.border-gray-300,
+select.rounded-2xl.border-gray-300,
+textarea.rounded-2xl.border-gray-300 {
+  color: #111827;
+  font-weight: 500;
+}
+
+/* Stronger, targeted styles for doctor filters area to override utility conflicts */
+.doctor-filters {
+  color: #111827;
+  opacity: 1;
+}
+.doctor-filters label {
+  color: #111827 !important;
+  font-weight: 600 !important;
+}
+.doctor-filters select,
+.doctor-filters input,
+.doctor-filters textarea {
+  color: #111827 !important;
+  font-weight: 500 !important;
+  border-color: #D1D5DB !important;
+  background-color: #ffffff !important;
+}
+.doctor-filters select option {
+  color: #111827 !important;
+  background: #ffffff !important;
+}
+.doctor-filters .text-sm,
+.doctor-filters .text-xs {
+  color: #4B5563 !important;
+}
+.doctor-filters button,
+.doctor-filters .btn,
+.doctor-filters .inline-flex {
+  color: #111827 !important;
+}
+.doctor-filters .flex.border {
+  border-color: #D1D5DB !important;
+}
+.doctor-filters .bg-gray-100,
+.doctor-filters .bg-gray-50 {
+  background-color: #F8FAFC !important;
+}
+.doctor-filters .rounded-full,
+.doctor-filters .rounded-xl,
+.doctor-filters .rounded-2xl {
+  color: #111827 !important;
+}
+
+/* Quick filter pills */
+.doctor-filters .quick-filter-pill {
+  background: #F8FAFC;
+  color: #111827;
+  border-radius: 9999px;
+  padding: 6px 10px;
+  font-weight: 500;
+  border: 1px solid #EFF2F7;
+}
+
+/* Ensure icons inside filters align and inherit stronger color */
+.doctor-filters svg {
+  color: #4B5563;
+}
+
+/* Generic filters panel styles used by doctors and specialists */
+.filters-panel,
+.specialists-filters {
+  color: #111827;
+}
+.filters-panel label,
+.specialists-filters label {
+  color: #111827 !important;
+  font-weight: 600 !important;
+}
+.filters-panel select,
+.filters-panel input,
+.filters-panel textarea,
+.specialists-filters select,
+.specialists-filters input,
+.specialists-filters textarea {
+  color: #111827 !important;
+  font-weight: 500 !important;
+  border-color: #D1D5DB !important;
+  background-color: #ffffff !important;
+}
+.filters-panel select option,
+.specialists-filters select option {
+  color: #111827 !important;
+  background: #ffffff !important;
 }
 
 /* Compact prose for small text */

@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import { Phone, Mail, MapPin, Clock, Send, MessageSquare, Users, Heart } from 'lucide-react';
-import { Section, Container, Breadcrumb } from '@/components/ui/Layout';
 import { LoadingSpinner } from '@/components/ui';
+import { Breadcrumb, Container, Section } from '@/components/ui/Layout';
+import { errorMessage } from '@/services/config';
+import { contentApi } from '@/services/contentApi';
+import { Clock, Mail, MapPin, MessageSquare, Phone, Send } from 'lucide-react';
+import { useState } from 'react';
 
 export function ContactPage() {
   const [formData, setFormData] = useState({
@@ -11,19 +13,23 @@ export function ContactPage() {
     email: '',
     phone: '',
     subject: '',
-    message: ''
+    message: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState('');
 
   const breadcrumbItems = [
     { label: 'Trang Chủ', href: '/' },
-    { label: 'Liên Hệ', href: '#' }
+    { label: 'Liên Hệ', href: '#' },
   ];
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -32,19 +38,20 @@ export function ContactPage() {
     setSubmitMessage('');
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      setSubmitMessage('Cảm ơn bạn đã liên hệ! Chúng tôi sẽ phản hồi trong vòng 24 giờ.');
+      await contentApi.contact(formData);
+
+      setSubmitMessage(
+        'Cảm ơn bạn đã liên hệ! Chúng tôi sẽ phản hồi trong vòng 24 giờ.',
+      );
       setFormData({
         name: '',
         email: '',
         phone: '',
         subject: '',
-        message: ''
+        message: '',
       });
     } catch (error) {
-      setSubmitMessage('Có lỗi xảy ra. Vui lòng thử lại sau.');
+      setSubmitMessage(errorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -57,9 +64,12 @@ export function ContactPage() {
         <Container>
           <Breadcrumb items={breadcrumbItems} className="mb-6" />
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">Liên Hệ Với Chúng Tôi</h1>
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              Liên Hệ Với Chúng Tôi
+            </h1>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn. Hãy liên hệ với chúng tôi qua các kênh dưới đây.
+              Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn. Hãy liên hệ với
+              chúng tôi qua các kênh dưới đây.
             </p>
           </div>
         </Container>
@@ -74,7 +84,9 @@ export function ContactPage() {
               <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Phone className="w-8 h-8 text-blue-600" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">Điện Thoại</h3>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">
+                Điện Thoại
+              </h3>
               <p className="text-gray-600 mb-3">Gọi cho chúng tôi</p>
               <div className="space-y-1">
                 <p className="text-blue-600 font-semibold">1900 123 456</p>
@@ -92,7 +104,9 @@ export function ContactPage() {
               <h3 className="text-lg font-bold text-gray-900 mb-2">Email</h3>
               <p className="text-gray-600 mb-3">Gửi email cho chúng tôi</p>
               <div className="space-y-1">
-                <p className="text-green-600 font-semibold">info@medicalcare.vn</p>
+                <p className="text-green-600 font-semibold">
+                  info@medicalcare.vn
+                </p>
                 <p className="text-gray-500 text-sm">Thông tin chung</p>
                 <p className="text-green-600">support@medicalcare.vn</p>
                 <p className="text-gray-500 text-sm">Hỗ trợ kỹ thuật</p>
@@ -119,7 +133,9 @@ export function ContactPage() {
               <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Clock className="w-8 h-8 text-orange-600" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">Giờ Làm Việc</h3>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">
+                Giờ Làm Việc
+              </h3>
               <p className="text-gray-600 mb-3">Thời gian phục vụ</p>
               <div className="space-y-1">
                 <p className="text-orange-600 font-semibold">Thứ 2 - Thứ 6</p>
@@ -140,16 +156,22 @@ export function ContactPage() {
             <div>
               <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8">
                 <div className="mb-8">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-4">Gửi Tin Nhắn</h2>
+                  <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                    Gửi Tin Nhắn
+                  </h2>
                   <p className="text-gray-600">
-                    Điền thông tin vào form dưới đây và chúng tôi sẽ liên hệ lại với bạn sớm nhất.
+                    Điền thông tin vào form dưới đây và chúng tôi sẽ liên hệ lại
+                    với bạn sớm nhất.
                   </p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid sm:grid-cols-2 gap-6">
                     <div>
-                      <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                      <label
+                        htmlFor="name"
+                        className="block text-sm font-medium text-gray-700 mb-2"
+                      >
                         Họ và tên *
                       </label>
                       <input
@@ -164,7 +186,10 @@ export function ContactPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
+                      <label
+                        htmlFor="phone"
+                        className="block text-sm font-medium text-gray-700 mb-2"
+                      >
                         Số điện thoại
                       </label>
                       <input
@@ -180,7 +205,10 @@ export function ContactPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                    <label
+                      htmlFor="email"
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                    >
                       Email *
                     </label>
                     <input
@@ -196,7 +224,10 @@ export function ContactPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-2">
+                    <label
+                      htmlFor="subject"
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                    >
                       Chủ đề *
                     </label>
                     <select
@@ -218,7 +249,10 @@ export function ContactPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-2">
+                    <label
+                      htmlFor="message"
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                    >
                       Nội dung tin nhắn *
                     </label>
                     <textarea
@@ -234,11 +268,13 @@ export function ContactPage() {
                   </div>
 
                   {submitMessage && (
-                    <div className={`p-4 rounded-2xl ${
-                      submitMessage.includes('Cảm ơn') 
-                        ? 'bg-green-50 text-green-800 border border-green-200' 
-                        : 'bg-red-50 text-red-800 border border-red-200'
-                    }`}>
+                    <div
+                      className={`p-4 rounded-2xl ${
+                        submitMessage.includes('Cảm ơn')
+                          ? 'bg-green-50 text-green-800 border border-green-200'
+                          : 'bg-red-50 text-red-800 border border-red-200'
+                      }`}
+                    >
                       {submitMessage}
                     </div>
                   )}
@@ -268,7 +304,9 @@ export function ContactPage() {
             <div>
               {/* Map */}
               <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8 mb-8">
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Vị Trí Của Chúng Tôi</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-4">
+                  Vị Trí Của Chúng Tôi
+                </h3>
                 <div className="bg-gray-200 rounded-2xl h-64 flex items-center justify-center">
                   <div className="text-center text-gray-500">
                     <MapPin className="w-12 h-12 mx-auto mb-2" />
@@ -280,24 +318,35 @@ export function ContactPage() {
 
               {/* FAQ */}
               <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8">
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Câu Hỏi Thường Gặp</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-6">
+                  Câu Hỏi Thường Gặp
+                </h3>
                 <div className="space-y-4">
                   <div className="border-b border-gray-100 pb-4">
-                    <h4 className="font-semibold text-gray-900 mb-2">Làm thế nào để đặt lịch khám?</h4>
+                    <h4 className="font-semibold text-gray-900 mb-2">
+                      Làm thế nào để đặt lịch khám?
+                    </h4>
                     <p className="text-gray-600 text-sm">
-                      Bạn có thể đặt lịch khám online qua website hoặc gọi điện thoại đến hotline của chúng tôi.
+                      Bạn có thể đặt lịch khám online qua website hoặc gọi điện
+                      thoại đến hotline của chúng tôi.
                     </p>
                   </div>
                   <div className="border-b border-gray-100 pb-4">
-                    <h4 className="font-semibold text-gray-900 mb-2">Có dịch vụ khám tại nhà không?</h4>
+                    <h4 className="font-semibold text-gray-900 mb-2">
+                      Có dịch vụ khám tại nhà không?
+                    </h4>
                     <p className="text-gray-600 text-sm">
-                      Có, chúng tôi cung cấp dịch vụ khám và chăm sóc tại nhà cho các trường hợp đặc biệt.
+                      Có, chúng tôi cung cấp dịch vụ khám và chăm sóc tại nhà
+                      cho các trường hợp đặc biệt.
                     </p>
                   </div>
                   <div>
-                    <h4 className="font-semibold text-gray-900 mb-2">Thời gian chờ đợi là bao lâu?</h4>
+                    <h4 className="font-semibold text-gray-900 mb-2">
+                      Thời gian chờ đợi là bao lâu?
+                    </h4>
                     <p className="text-gray-600 text-sm">
-                      Thông thường thời gian chờ đợi từ 15-30 phút tùy thuộc vào tình trạng bận rộn.
+                      Thông thường thời gian chờ đợi từ 15-30 phút tùy thuộc vào
+                      tình trạng bận rộn.
                     </p>
                   </div>
                 </div>
@@ -313,7 +362,8 @@ export function ContactPage() {
           <div className="text-center text-white">
             <h2 className="text-3xl font-bold mb-4">Cần Hỗ Trợ Khẩn Cấp?</h2>
             <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-              Đội ngũ y bác sĩ của chúng tôi sẵn sàng hỗ trợ bạn 24/7 trong các trường hợp khẩn cấp.
+              Đội ngũ y bác sĩ của chúng tôi sẵn sàng hỗ trợ bạn 24/7 trong các
+              trường hợp khẩn cấp.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <a

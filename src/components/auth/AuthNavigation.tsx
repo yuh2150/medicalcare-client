@@ -1,10 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import {
+  Calendar,
+  ChevronDown,
+  LogOut,
+  Plus,
+  Settings,
+  Shield,
+  User,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { User, LogOut, Settings, Shield, ChevronDown, Calendar, Plus } from 'lucide-react';
 
 const AuthNavigation: React.FC = () => {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
@@ -37,7 +45,7 @@ const AuthNavigation: React.FC = () => {
       <div className="flex items-center space-x-4">
         <Link
           href="/login"
-          className="text-gray-700 hover:text-indigo-600 px-3 py-2 text-sm font-medium transition duration-200"
+          className="text-[#111827] hover:text-indigo-600 px-3 py-2 text-sm font-medium transition duration-200"
         >
           Đăng nhập
         </Link>
@@ -56,18 +64,22 @@ const AuthNavigation: React.FC = () => {
     <div className="relative">
       <button
         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-        className="flex items-center space-x-3 text-gray-700 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-md px-3 py-2 transition duration-200"
+        className="flex items-center space-x-3 text-[#111827] hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-md px-3 py-2 transition duration-200"
       >
         <div className="flex items-center space-x-2">
           <div className="h-8 w-8 bg-indigo-100 rounded-full flex items-center justify-center">
             <User className="h-5 w-5 text-indigo-600" />
           </div>
           <div className="hidden md:block text-left">
-            <div className="text-sm font-medium">{user.name}</div>
-            <div className="text-xs text-gray-500">{user.email}</div>
+            <div className="text-sm font-medium text-[#111827]">
+              {user.name}
+            </div>
+            <div className="text-xs text-[#4B5563]">{user.email}</div>
           </div>
         </div>
-        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown
+          className={`h-4 w-4 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`}
+        />
       </button>
 
       {/* Dropdown menu */}
@@ -78,7 +90,7 @@ const AuthNavigation: React.FC = () => {
             className="fixed inset-0 z-10"
             onClick={() => setIsDropdownOpen(false)}
           />
-          
+
           {/* Menu */}
           <div className="absolute right-0 z-20 mt-2 w-56 bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5">
             <div className="py-1">
@@ -89,10 +101,10 @@ const AuthNavigation: React.FC = () => {
                     <User className="h-6 w-6 text-indigo-600" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-900 truncate">
+                    <div className="text-sm font-medium text-[#111827] truncate">
                       {user.name}
                     </div>
-                    <div className="text-xs text-gray-500 truncate">
+                    <div className="text-xs text-[#4B5563] truncate">
                       {user.email}
                     </div>
                     <div className="flex items-center mt-1">
@@ -101,8 +113,8 @@ const AuthNavigation: React.FC = () => {
                           user.role === 'admin'
                             ? 'bg-purple-100 text-purple-800'
                             : user.role === 'doctor'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-gray-100 text-gray-800'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-gray-100 text-gray-800'
                         }`}
                       >
                         {user.role === 'admin' ? (
@@ -110,8 +122,11 @@ const AuthNavigation: React.FC = () => {
                         ) : (
                           <User className="w-3 h-3 mr-1" />
                         )}
-                        {user.role === 'admin' ? 'Admin' : 
-                         user.role === 'doctor' ? 'Doctor' : 'Customer'}
+                        {user.role === 'admin'
+                          ? 'Admin'
+                          : user.role === 'doctor'
+                            ? 'Doctor'
+                            : 'Customer'}
                       </span>
                     </div>
                   </div>
@@ -122,7 +137,7 @@ const AuthNavigation: React.FC = () => {
               <div className="py-1">
                 <Link
                   href="/profile"
-                  className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition duration-200"
+                  className="flex items-center px-4 py-2 text-sm text-[#111827] hover:bg-gray-100 transition duration-200"
                   onClick={() => setIsDropdownOpen(false)}
                 >
                   <Settings className="h-4 w-4 mr-3" />
@@ -133,7 +148,7 @@ const AuthNavigation: React.FC = () => {
                   <>
                     <Link
                       href="/appointments/my"
-                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition duration-200"
+                      className="flex items-center px-4 py-2 text-sm text-[#111827] hover:bg-gray-100 transition duration-200"
                       onClick={() => setIsDropdownOpen(false)}
                     >
                       <Calendar className="h-4 w-4 mr-3" />
@@ -141,7 +156,7 @@ const AuthNavigation: React.FC = () => {
                     </Link>
                     <Link
                       href="/appointments/book"
-                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition duration-200"
+                      className="flex items-center px-4 py-2 text-sm text-[#111827] hover:bg-gray-100 transition duration-200"
                       onClick={() => setIsDropdownOpen(false)}
                     >
                       <Plus className="h-4 w-4 mr-3" />
@@ -153,7 +168,7 @@ const AuthNavigation: React.FC = () => {
                 {(user.role === 'admin' || user.role === 'doctor') && (
                   <Link
                     href="/admin"
-                    className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition duration-200"
+                    className="flex items-center px-4 py-2 text-sm text-[#111827] hover:bg-gray-100 transition duration-200"
                     onClick={() => setIsDropdownOpen(false)}
                   >
                     <Shield className="h-4 w-4 mr-3" />

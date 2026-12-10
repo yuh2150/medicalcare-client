@@ -7,9 +7,9 @@ interface DoctorDetailProps {
 }
 
 export default async function DoctorDetail({ params }: DoctorDetailProps) {
-//   if (!params.id) {
-//     notFound();
-//   }
+  //   if (!params.id) {
+  //     notFound();
+  //   }
   const { id } = await params;
   return <DoctorDetailPage doctorId={id} />;
 }

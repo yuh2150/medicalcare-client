@@ -1,18 +1,22 @@
-'use client';
+"use client";
+import { bookAppointment } from "@/services/booking";
+import { toPublicDoctor } from "@/services/models";
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { Search, Calendar, Clock, User, MapPin, Phone, ChevronDown } from 'lucide-react';
-import { specialistApi, doctorApi, planApi } from '@/services';
-import appointmentApi from '@/services/appointmentApi';
-import { useAuth } from '@/context/AuthContext';
-import { Section, Container, Breadcrumb } from '@/components/ui/Layout';
-import { LoadingSpinner, ErrorMessage } from '@/components/ui';
-import { DoctorCard } from '@/components/doctors/DoctorCard';
-import { AppointmentScheduler } from '@/components/doctors/AppointmentScheduler';
-import type { AppointmentBookingData } from '@/components/doctors/AppointmentBookingModal';
-import type { Specialty } from '@/types/specialist';
-import type { Doctor, Plan } from '@/types';
+import type { AppointmentBookingData } from "@/components/doctors/AppointmentBookingModal";
+import { AppointmentScheduler } from "@/components/doctors/AppointmentScheduler";
+import { DoctorCard } from "@/components/doctors/DoctorCard";
+import { ErrorMessage, LoadingSpinner } from "@/components/ui";
+import { Breadcrumb, Container, Section } from "@/components/ui/Layout";
+import { useAuth } from "@/context/AuthContext";
+import { doctorApi, planApi, specialistApi } from "@/services";
+import { errorMessage } from "@/services/config";
+import type { Doctor } from "@/types";
+import type { Specialty } from "@/types/specialist";
+import { Search, User } from "lucide-react";
+import Image from "next/image";
+import { useState } from "react";
 
 interface SearchFilters {
   specialtyId: string;
@@ -20,150 +24,125 @@ interface SearchFilters {
   location: string;
 }
 
-export function AppointmentBookingPage() {
+export function AppointmentBookingPage({
+  initialSpecialtyId = "",
+}: {
+  initialSpecialtyId?: string;
+}) {
+  const router = useRouter();
   const stripHtml = (value: string) =>
-    value.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    value
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
   const { user, isAuthenticated } = useAuth();
-  const [step, setStep] = useState<'search' | 'select-doctor' | 'book'>('search');
+  const [step, setStep] = useState<"search" | "select-doctor" | "book">(
+    initialSpecialtyId ? "select-doctor" : "search",
+  );
   const [filters, setFilters] = useState<SearchFilters>({
-    specialtyId: '',
-    doctorId: '',
-    location: ''
+    specialtyId: initialSpecialtyId,
+    doctorId: "",
+    location: "",
   });
-  
+
   // Data states
-  const [specialties, setSpecialties] = useState<Specialty[]>([]);
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
-  const [doctorPlans, setDoctorPlans] = useState<Plan[]>([]);
-  
+
   // UI states
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [submitting, setLoading] = useState(false);
+
+  const [searchTerm, setSearchTerm] = useState("");
 
   const breadcrumbItems = [
-    { label: 'Trang Chủ', href: '/' },
-    { label: 'Đặt Lịch Khám', href: '#' }
+    { label: "Trang Chủ", href: "/" },
+    { label: "Đặt Lịch Khám", href: "#" },
   ];
 
-  useEffect(() => {
-    fetchSpecialties();
-  }, []);
-
-  useEffect(() => {
-    if (filters.specialtyId) {
-      fetchDoctorsBySpecialty(filters.specialtyId);
-    }
-  }, [filters.specialtyId]);
-
-  const fetchSpecialties = async () => {
-    try {
-      setLoading(true);
-      const result = await specialistApi.getSpecialists({ page: 1, limit: 100 });
-      setSpecialties(result.data || []);
-    } catch (err) {
-      console.error('Error fetching specialties:', err);
-      setError('Không thể tải danh sách chuyên khoa');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchDoctorsBySpecialty = async (specialtyId: string) => {
-    try {
-      setLoading(true);
-      const result = await doctorApi.getDoctorsBySpecialty(specialtyId);
-      // Transform doctors to match expected type
-      const transformedDoctors = result.map((doctor: any) => ({
-        ...doctor,
-        id: doctor.id || doctor._id || '',
-        specialty: typeof doctor.specialty === 'string' ? doctor.specialty : doctor.specialty?.name || ''
-      })) as Doctor[];
-      setDoctors(transformedDoctors);
-    } catch (err) {
-      console.error('Error fetching doctors:', err);
-      setError('Không thể tải danh sách bác sĩ');
-      setDoctors([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const specialtyQuery = useQuery({
+    queryKey: ["booking-specialties"],
+    queryFn: () => specialistApi.getAllSpecialists(),
+  });
+  const doctorQuery = useQuery({
+    queryKey: ["booking-doctors", filters.specialtyId],
+    enabled: !!filters.specialtyId,
+    queryFn: async () =>
+      (await doctorApi.getDoctorsBySpecialty(filters.specialtyId)).map(
+        toPublicDoctor,
+      ),
+  });
+  const scheduleQuery = useQuery({
+    queryKey: ["schedule", selectedDoctor?.id],
+    enabled: !!selectedDoctor,
+    queryFn: () => planApi.getPlansByDoctor(selectedDoctor!.id!),
+  });
+  const loading =
+    submitting ||
+    specialtyQuery.isPending ||
+    (!!filters.specialtyId && doctorQuery.isPending) ||
+    (!!selectedDoctor && scheduleQuery.isPending);
+  const error =
+    specialtyQuery.error?.message ??
+    doctorQuery.error?.message ??
+    scheduleQuery.error?.message ??
+    null;
+  const specialties: Specialty[] = specialtyQuery.data ?? [];
+  const doctors = doctorQuery.data ?? [];
+  const doctorPlans = scheduleQuery.data ?? [];
   const handleSpecialtyChange = (specialtyId: string) => {
-    setFilters(prev => ({ ...prev, specialtyId }));
+    setFilters((prev) => ({ ...prev, specialtyId }));
     setSelectedDoctor(null);
-    setDoctorPlans([]);
+
     if (specialtyId) {
-      setStep('select-doctor');
+      setStep("select-doctor");
     }
   };
 
   const handleDoctorSelect = async (doctor: Doctor) => {
     setSelectedDoctor(doctor);
-    setStep('book');
-    
-    // Fetch doctor's plans
-    try {
-      setLoading(true);
-      const plans = await planApi.getPlansByDoctor(doctor.id || doctor._id || '');
-      setDoctorPlans(plans as Plan[]);
-    } catch (err) {
-      console.error('Error fetching doctor plans:', err);
-      setDoctorPlans([]);
-    } finally {
-      setLoading(false);
-    }
+    setStep("book");
   };
 
   const handleBookAppointment = async (bookingData: AppointmentBookingData) => {
     if (!isAuthenticated || !user || !selectedDoctor) {
-      alert('Vui lòng đăng nhập để đặt lịch khám.');
-      return;
+      throw new Error("Vui lòng đăng nhập để đặt lịch khám.");
     }
 
-    if (user.role !== 'customer') {
-      alert('Chỉ khách hàng mới có thể đặt lịch khám.');
-      return;
+    if (user.role !== "customer" && user.role !== "admin") {
+      throw new Error(
+        "Chỉ khách hàng hoặc quản trị viên mới có thể đặt lịch khám.",
+      );
     }
 
     try {
       setLoading(true);
-      
-      // Find the selected plan to get the date
-      const selectedPlan = doctorPlans.find(plan => 
-        (plan.id || plan._id) === bookingData.planId
-      );
-      
-      const appointmentData = {
-        customerId: user.id,
-        doctorId: selectedDoctor.id || selectedDoctor._id || '',
-        planId: bookingData.planId,
-        date: selectedPlan?.date || new Date().toISOString().split('T')[0],
-        timeSlot: bookingData.timeSlot.time,
-        reason: bookingData.patientInfo.notes || 'Khám tổng quát',
-        notes: `Tên: ${bookingData.patientInfo.name}, SĐT: ${bookingData.patientInfo.phone}${bookingData.patientInfo.email ? `, Email: ${bookingData.patientInfo.email}` : ''}${bookingData.patientInfo.notes ? `, Ghi chú: ${bookingData.patientInfo.notes}` : ''}`
-      };
 
-      await appointmentApi.createAppointment(appointmentData);
-      alert('Đặt lịch thành công! Chúng tôi sẽ liên hệ với bạn để xác nhận lịch khám.');
-      
+      await bookAppointment(
+        user.id,
+        selectedDoctor.id || selectedDoctor._id || "",
+        doctorPlans,
+        bookingData,
+      );
+      alert(
+        "Đặt lịch thành công! Chúng tôi sẽ liên hệ với bạn để xác nhận lịch khám.",
+      );
+
       // Reset form
-      setStep('search');
-      setFilters({ specialtyId: '', doctorId: '', location: '' });
+      setStep("search");
+      setFilters({ specialtyId: "", doctorId: "", location: "" });
       setSelectedDoctor(null);
-      setDoctorPlans([]);
-    } catch (error: any) {
-      console.error('Error booking appointment:', error);
-      alert(error.message || 'Có lỗi xảy ra khi đặt lịch. Vui lòng thử lại.');
+    } catch (error: unknown) {
+      console.error("Error booking appointment:", error);
+      alert(errorMessage(error));
+      throw error;
     } finally {
       setLoading(false);
     }
   };
 
-  const filteredDoctors = doctors.filter(doctor =>
-    doctor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    doctor.specialty?.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredDoctors = doctors.filter(
+    (doctor) =>
+      doctor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      doctor.specialty?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
@@ -173,7 +152,9 @@ export function AppointmentBookingPage() {
         <Container>
           <Breadcrumb items={breadcrumbItems} className="mb-6" />
           <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">Đặt Lịch Khám</h1>
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              Đặt Lịch Khám
+            </h1>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               Tìm kiếm bác sĩ phù hợp và đặt lịch khám một cách dễ dàng
             </p>
@@ -184,38 +165,66 @@ export function AppointmentBookingPage() {
       {/* Progress Steps */}
       <Section background="gray" padding="sm">
         <Container>
-          <div className="flex items-center justify-center space-x-8 py-4">
-            <div className={`flex items-center gap-2 ${step === 'search' ? 'text-blue-600' : step === 'select-doctor' || step === 'book' ? 'text-green-600' : 'text-gray-400'}`}>
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-                step === 'search' ? 'bg-blue-600 text-white' : 
-                step === 'select-doctor' || step === 'book' ? 'bg-green-600 text-white' : 'bg-gray-300 text-gray-600'
-              }`}>
+          <div className="flex items-center justify-center space-x-2 sm:space-x-8 py-4">
+            <div
+              className={`flex items-center gap-2 ${step === "search" ? "text-blue-600" : step === "select-doctor" || step === "book" ? "text-green-600" : "text-gray-400"}`}
+            >
+              <div
+                className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-semibold ${
+                  step === "search"
+                    ? "bg-blue-600 text-white"
+                    : step === "select-doctor" || step === "book"
+                      ? "bg-green-600 text-white"
+                      : "bg-gray-300 text-gray-600"
+                }`}
+              >
                 1
               </div>
-              <span className="font-medium">Chọn Chuyên Khoa</span>
+              <span className="text-xs sm:text-base font-medium">
+                Chọn Chuyên Khoa
+              </span>
             </div>
-            
-            <div className={`w-12 h-0.5 ${step === 'select-doctor' || step === 'book' ? 'bg-green-600' : 'bg-gray-300'}`}></div>
-            
-            <div className={`flex items-center gap-2 ${step === 'select-doctor' ? 'text-blue-600' : step === 'book' ? 'text-green-600' : 'text-gray-400'}`}>
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-                step === 'select-doctor' ? 'bg-blue-600 text-white' : 
-                step === 'book' ? 'bg-green-600 text-white' : 'bg-gray-300 text-gray-600'
-              }`}>
+
+            <div
+              className={`w-4 sm:w-12 h-0.5 ${step === "select-doctor" || step === "book" ? "bg-green-600" : "bg-gray-300"}`}
+            ></div>
+
+            <div
+              className={`flex items-center gap-2 ${step === "select-doctor" ? "text-blue-600" : step === "book" ? "text-green-600" : "text-gray-400"}`}
+            >
+              <div
+                className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-semibold ${
+                  step === "select-doctor"
+                    ? "bg-blue-600 text-white"
+                    : step === "book"
+                      ? "bg-green-600 text-white"
+                      : "bg-gray-300 text-gray-600"
+                }`}
+              >
                 2
               </div>
-              <span className="font-medium">Chọn Bác Sĩ</span>
+              <span className="text-xs sm:text-base font-medium">
+                Chọn Bác Sĩ
+              </span>
             </div>
-            
-            <div className={`w-12 h-0.5 ${step === 'book' ? 'bg-green-600' : 'bg-gray-300'}`}></div>
-            
-            <div className={`flex items-center gap-2 ${step === 'book' ? 'text-blue-600' : 'text-gray-400'}`}>
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-                step === 'book' ? 'bg-blue-600 text-white' : 'bg-gray-300 text-gray-600'
-              }`}>
+
+            <div
+              className={`w-4 sm:w-12 h-0.5 ${step === "book" ? "bg-green-600" : "bg-gray-300"}`}
+            ></div>
+
+            <div
+              className={`flex items-center gap-2 ${step === "book" ? "text-blue-600" : "text-gray-400"}`}
+            >
+              <div
+                className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-semibold ${
+                  step === "book"
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-300 text-gray-600"
+                }`}
+              >
                 3
               </div>
-              <span className="font-medium">Đặt Lịch</span>
+              <span className="text-xs sm:text-base font-medium">Đặt Lịch</span>
             </div>
           </div>
         </Container>
@@ -231,13 +240,13 @@ export function AppointmentBookingPage() {
           )}
 
           {/* Step 1: Search Specialty */}
-          {step === 'search' && (
+          {step === "search" && (
             <div className="max-w-4xl mx-auto">
               <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8">
                 <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">
                   Chọn Chuyên Khoa Khám
                 </h2>
-                
+
                 {loading ? (
                   <div className="flex justify-center py-12">
                     <LoadingSpinner />
@@ -246,43 +255,51 @@ export function AppointmentBookingPage() {
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     {specialties.map((specialty) => {
                       const description = stripHtml(
-                        (specialty as any).shortDesc || specialty.description || 'Khám và điều trị chuyên khoa'
+                        specialty.description || "Khám và điều trị chuyên khoa",
                       );
 
                       return (
-                      <button
-                        key={specialty.id || specialty._id}
-                        onClick={() => handleSpecialtyChange(specialty.id || specialty._id || '')}
-                        className="p-5 min-h-[120px] text-left border-2 border-gray-200 rounded-2xl hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 group"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center group-hover:bg-blue-200 transition-colors shrink-0">
-                            {specialty.image || specialty.thumbnail ? (
-                              <div className="w-9 h-9 rounded-lg bg-white/70 p-1">
-                                <Image
-                                  src={specialty.image || specialty.thumbnail || ''}
-                                  alt={specialty.name}
-                                  width={36}
-                                  height={36}
-                                  className="w-full h-full object-contain"
-                                />
-                              </div>
-                            ) : (
-                              <span className="text-2xl">🏥</span>
-                            )}
+                        <button
+                          key={specialty.id || specialty._id}
+                          onClick={() =>
+                            handleSpecialtyChange(
+                              specialty.id || specialty._id || "",
+                            )
+                          }
+                          className="p-5 min-h-[120px] text-left border-2 border-gray-200 rounded-2xl hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 group"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center group-hover:bg-blue-200 transition-colors shrink-0">
+                              {specialty.image || specialty.thumbnail ? (
+                                <div className="w-9 h-9 rounded-lg bg-white/70 p-1">
+                                  <Image
+                                    src={
+                                      specialty.image ||
+                                      specialty.thumbnail ||
+                                      ""
+                                    }
+                                    alt={specialty.name}
+                                    width={36}
+                                    height={36}
+                                    className="w-full h-full object-contain"
+                                  />
+                                </div>
+                              ) : (
+                                <span className="text-2xl">🏥</span>
+                              )}
+                            </div>
+                            <div>
+                              <h3 className="font-semibold text-gray-900 group-hover:text-blue-700">
+                                {specialty.name}
+                              </h3>
+                              <p className="text-sm text-gray-600 line-clamp-2">
+                                {description}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <h3 className="font-semibold text-gray-900 group-hover:text-blue-700">
-                              {specialty.name}
-                            </h3>
-                            <p className="text-sm text-gray-600 line-clamp-2">
-                              {description}
-                            </p>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -290,7 +307,7 @@ export function AppointmentBookingPage() {
           )}
 
           {/* Step 2: Select Doctor */}
-          {step === 'select-doctor' && (
+          {step === "select-doctor" && (
             <div className="max-w-6xl mx-auto">
               <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8">
                 <div className="flex items-center justify-between mb-6">
@@ -298,7 +315,7 @@ export function AppointmentBookingPage() {
                     Chọn Bác Sĩ
                   </h2>
                   <button
-                    onClick={() => setStep('search')}
+                    onClick={() => setStep("search")}
                     className="text-blue-600 hover:text-blue-700 font-medium"
                   >
                     ← Quay lại chọn chuyên khoa
@@ -324,13 +341,11 @@ export function AppointmentBookingPage() {
                 ) : filteredDoctors.length > 0 ? (
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredDoctors.map((doctor) => (
-                      <div
+                      <DoctorCard
                         key={doctor.id || doctor._id}
-                        className="cursor-pointer"
-                        onClick={() => handleDoctorSelect(doctor)}
-                      >
-                        <DoctorCard doctor={doctor} />
-                      </div>
+                        doctor={doctor}
+                        onSelect={() => handleDoctorSelect(doctor)}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -351,7 +366,7 @@ export function AppointmentBookingPage() {
           )}
 
           {/* Step 3: Book Appointment */}
-          {step === 'book' && selectedDoctor && (
+          {step === "book" && selectedDoctor && (
             <div className="max-w-6xl mx-auto">
               <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8">
                 <div className="flex items-center justify-between mb-6">
@@ -359,7 +374,7 @@ export function AppointmentBookingPage() {
                     Đặt Lịch Khám
                   </h2>
                   <button
-                    onClick={() => setStep('select-doctor')}
+                    onClick={() => setStep("select-doctor")}
                     className="text-blue-600 hover:text-blue-700 font-medium"
                   >
                     ← Quay lại chọn bác sĩ
@@ -401,13 +416,13 @@ export function AppointmentBookingPage() {
                       Bạn cần đăng nhập để có thể đặt lịch khám.
                     </p>
                     <button
-                      onClick={() => window.location.href = '/login'}
+                      onClick={() => router.push("/login")}
                       className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
                     >
                       Đăng Nhập
                     </button>
                   </div>
-                ) : user?.role !== 'customer' ? (
+                ) : user?.role !== "customer" && user?.role !== "admin" ? (
                   <div className="text-center py-12">
                     <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
                       <User className="w-8 h-8 text-red-600" />
@@ -416,7 +431,8 @@ export function AppointmentBookingPage() {
                       Quyền Truy Cập Bị Hạn Chế
                     </h3>
                     <p className="text-gray-600">
-                      Chỉ khách hàng mới có thể đặt lịch khám.
+                      Chỉ khách hàng hoặc quản trị viên mới có thể đặt lịch
+                      khám.
                     </p>
                   </div>
                 ) : (

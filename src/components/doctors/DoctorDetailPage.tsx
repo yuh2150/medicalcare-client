@@ -1,36 +1,21 @@
 'use client';
+import { bookAppointment } from '@/services/booking';
+import { toPublicDoctor } from '@/services/models';
+import { useQuery } from '@tanstack/react-query';
 
-<<<<<<< HEAD
-import { useMemo, useState, useEffect } from 'react';
-=======
-import { useState, useEffect } from 'react';
->>>>>>> 6152b368358c8f33f24f378ff94fe8aa41662a46
+import { ErrorMessage, LoadingSpinner } from '@/components/ui';
+import { Breadcrumb, Container, Section } from '@/components/ui/Layout';
+import { useAuth } from '@/context/AuthContext';
+import { doctorApi, planApi } from '@/services';
+import { errorMessage } from '@/services/config';
+import { Calendar, Clock, Mail, MapPin, Phone, Star } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { 
-  Calendar, 
-  Star, 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Clock
-} from 'lucide-react';
-import { doctorApi, planApi } from '@/services';
-import appointmentApi from '@/services/appointmentApi';
+import { useMemo, useState } from 'react';
 import type { AppointmentBookingData } from './AppointmentBookingModal';
-import { ErrorMessage, LoadingSpinner } from '@/components/ui';
-import { HTMLContent } from '@/components/ui/HTMLContent';
-<<<<<<< HEAD
-import { Section, Container, Breadcrumb } from '@/components/ui/Layout';
-=======
-import { Section, Container } from '@/components/ui/Layout';
->>>>>>> 6152b368358c8f33f24f378ff94fe8aa41662a46
-import { DoctorCard } from './DoctorCard';
 import { AppointmentScheduler } from './AppointmentScheduler';
+import { DoctorCard } from './DoctorCard';
 import { DoctorInfoSection } from './DoctorInfoSection';
-import { getId, normalizeId, normalizeIds } from '@/lib/utils';
-import { useAuth } from '@/context/AuthContext';
-import type { Doctor, Plan, TimeSlot } from '@/types';
 
 interface DoctorDetailPageProps {
   doctorId: string;
@@ -38,124 +23,74 @@ interface DoctorDetailPageProps {
 
 export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
   const { user, isAuthenticated } = useAuth();
-  const [doctor, setDoctor] = useState<Doctor | null>(null);
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [relatedDoctors, setRelatedDoctors] = useState<Doctor[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [showScheduler, setShowScheduler] = useState(false);
 
+  const detailQuery = useQuery({
+    queryKey: ['doctor', doctorId],
+    queryFn: async () =>
+      toPublicDoctor(await doctorApi.getDoctorById(doctorId)),
+  });
+  const scheduleQuery = useQuery({
+    queryKey: ['schedule', doctorId],
+    queryFn: () => planApi.getPlansByDoctor(doctorId),
+  });
+  const relatedQuery = useQuery({
+    queryKey: ['related-doctors', detailQuery.data?.specialty],
+    enabled: !!detailQuery.data?.specialty,
+    queryFn: async () =>
+      (await doctorApi.getDoctorsBySpecialtyName(detailQuery.data!.specialty))
+        .filter((d) => d.id !== doctorId)
+        .slice(0, 3)
+        .map(toPublicDoctor),
+  });
+  const doctor = detailQuery.data;
+  const plans = scheduleQuery.data ?? [];
+  const relatedDoctors = relatedQuery.data ?? [];
+  const loading = detailQuery.isPending || scheduleQuery.isPending;
+  const error =
+    detailQuery.error?.message ?? scheduleQuery.error?.message ?? null;
+  const fetchDoctorDetail = scheduleQuery.refetch;
   const handleBookAppointment = async (bookingData: AppointmentBookingData) => {
-    console.log('Booking appointment:', bookingData);
-    
     // Check if user is authenticated
     if (!isAuthenticated || !user) {
-      alert('Bạn cần đăng nhập để đặt lịch khám. Vui lòng đăng nhập trước.');
-      // TODO: Redirect to login page or show login modal
-      return;
-    }
-
-    // Check if user role is customer
-    if (user.role !== 'customer') {
-      alert('Chỉ khách hàng mới có thể đặt lịch khám.');
-      return;
-    }
-    
-    try {
-      // Create appointment using API
-      // Find the selected plan to get the date
-      const selectedPlan = plans.find(plan => 
-        (plan.id || plan._id) === bookingData.planId
+      throw new Error(
+        'Bạn cần đăng nhập để đặt lịch khám. Vui lòng đăng nhập trước.',
       );
-      
-      const appointmentData = {
-        customerId: user.id, // Get from authenticated user context
-        doctorId: doctorId,
-        planId: bookingData.planId,
-        date: selectedPlan?.date || new Date().toISOString().split('T')[0],
-        timeSlot: bookingData.timeSlot.time, // Use the time field directly (e.g., "08:00-09:00")
-        reason: bookingData.patientInfo.notes || 'Khám tổng quát',
-        notes: `Tên: ${bookingData.patientInfo.name}, SĐT: ${bookingData.patientInfo.phone}${bookingData.patientInfo.email ? `, Email: ${bookingData.patientInfo.email}` : ''}${bookingData.patientInfo.notes ? `, Ghi chú: ${bookingData.patientInfo.notes}` : ''}`
-      };
+    }
 
-      await appointmentApi.createAppointment(appointmentData);
-      alert('Đặt lịch thành công! Chúng tôi sẽ liên hệ với bạn để xác nhận lịch khám.');
-      
+    // Check if user role is customer or admin
+    if (user.role !== 'customer' && user.role !== 'admin') {
+      throw new Error(
+        'Chỉ khách hàng hoặc quản trị viên mới có thể đặt lịch khám.',
+      );
+    }
+
+    try {
+      await bookAppointment(user.id, doctorId, plans, bookingData);
+      alert(
+        'Đặt lịch thành công! Chúng tôi sẽ liên hệ với bạn để xác nhận lịch khám.',
+      );
+
       // Refresh plans to update availability
       fetchDoctorDetail();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error booking appointment:', error);
-      alert(error.message || 'Có lỗi xảy ra khi đặt lịch. Vui lòng thử lại.');
+      alert(errorMessage(error));
+      throw error;
     }
   };
 
-<<<<<<< HEAD
   const breadcrumbItems = useMemo(() => {
     const items = [
       { label: 'Trang Chủ', href: '/' },
       { label: 'Bác Sĩ', href: '/doctors' },
-      { label: doctor?.name || 'Chi Tiết', href: '#' }
+      { label: doctor?.name || 'Chi Tiết', href: '#' },
     ];
     return items.map((item, index) => ({
       ...item,
-      current: index === items.length - 1
+      current: index === items.length - 1,
     }));
   }, [doctor?.name]);
-=======
-  const breadcrumbItems = [
-    { label: 'Trang Chủ', href: '/' },
-    { label: 'Bác Sĩ', href: '/doctors' },
-    { label: doctor?.name || 'Chi Tiết', href: '#' }
-  ];
->>>>>>> 6152b368358c8f33f24f378ff94fe8aa41662a46
-
-  useEffect(() => {
-    fetchDoctorDetail();
-  }, [doctorId]);
-
-  const fetchDoctorDetail = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      // Fetch doctor details
-      const doctorResult = await doctorApi.getDoctorById(doctorId);
-      const transformedDoctor = normalizeId(doctorResult);
-      setDoctor(transformedDoctor as unknown as Doctor);
-
-      // Fetch doctor's plans/schedule
-      try {
-        const plansResult = await planApi.getPlansByDoctor(doctorId);
-        setPlans(plansResult as unknown as Plan[] || []);
-      } catch (planError) {
-        console.warn('Could not fetch doctor plans:', planError);
-        setPlans([]);
-      }
-
-      // Fetch related doctors (same specialty)
-      if (transformedDoctor.specialty) {
-        try {
-          const specialtyName = typeof transformedDoctor.specialty === 'string' 
-            ? transformedDoctor.specialty 
-            : transformedDoctor.specialty.name;
-          const relatedResult = await doctorApi.getDoctorsBySpecialty(specialtyName);
-          const filteredRelated = relatedResult
-            .filter(d => getId(d) !== getId(transformedDoctor))
-            .slice(0, 3);
-          setRelatedDoctors(filteredRelated as unknown as Doctor[]);
-        } catch (relatedError) {
-          console.warn('Could not fetch related doctors:', relatedError);
-          setRelatedDoctors([]);
-        }
-      }
-      
-    } catch (err) {
-      console.error('Error fetching doctor detail:', err);
-      setError('Không thể tải thông tin bác sĩ. Vui lòng thử lại sau.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -170,9 +105,9 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
             </div>
           </Container>
         </Section>
-        
+
         <div className="relative h-64 bg-gray-200 animate-pulse"></div>
-        
+
         <Section padding="lg">
           <Container>
             <LoadingSpinner />
@@ -188,8 +123,13 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
         <Section background="white" padding="lg">
           <Container>
             <div className="text-center py-12">
-              <ErrorMessage message={error || 'Không tìm thấy thông tin bác sĩ'} />
-              <Link href="/doctors" className="mt-4 inline-block text-blue-600 hover:text-blue-800">
+              <ErrorMessage
+                message={error || 'Không tìm thấy thông tin bác sĩ'}
+              />
+              <Link
+                href="/doctors"
+                className="mt-4 inline-block text-blue-600 hover:text-blue-800"
+              >
                 ← Quay lại danh sách bác sĩ
               </Link>
             </div>
@@ -205,23 +145,8 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
       <Section background="white" padding="lg">
         <Container>
           {/* Breadcrumb */}
-<<<<<<< HEAD
           <Breadcrumb items={breadcrumbItems} className="mb-6" />
-=======
-          <nav className="mb-6">
-            <ol className="flex items-center space-x-2 text-sm">
-              {breadcrumbItems.map((item, index) => (
-                <li key={index} className="flex items-center">
-                  {index > 0 && <span className="mx-2 text-gray-400">/</span>}
-                  <a href={item.href} className="text-blue-600 hover:text-blue-800">
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
->>>>>>> 6152b368358c8f33f24f378ff94fe8aa41662a46
-          
+
           {/* Doctor info header */}
           <div className="flex flex-col lg:flex-row gap-8 items-start">
             <div className="relative w-32 h-32 rounded-full overflow-hidden bg-linear-to-br from-blue-100 to-blue-200 ring-4 ring-white shadow-lg shrink-0">
@@ -285,16 +210,16 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
                   )}
                 </div>
               )}
-
-
             </div>
 
             {/* Book appointment button */}
             <div className="shrink-0">
               {!isAuthenticated ? (
                 <div className="text-center">
-                  <button 
-                    onClick={() => alert('Vui lòng đăng nhập để đặt lịch khám.')}
+                  <button
+                    onClick={() =>
+                      alert('Vui lòng đăng nhập để đặt lịch khám.')
+                    }
                     className="bg-gray-400 text-white px-8 py-4 rounded-2xl font-semibold cursor-not-allowed flex items-center gap-2 mb-2"
                     disabled
                   >
@@ -303,19 +228,21 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
                   </button>
                   <p className="text-sm text-gray-500">Cần đăng nhập</p>
                 </div>
-              ) : user?.role !== 'customer' ? (
+              ) : user?.role !== 'customer' && user?.role !== 'admin' ? (
                 <div className="text-center">
-                  <button 
+                  <button
                     className="bg-gray-400 text-white px-8 py-4 rounded-2xl font-semibold cursor-not-allowed flex items-center gap-2 mb-2"
                     disabled
                   >
                     <Calendar className="w-5 h-5" />
                     Đặt Lịch Khám
                   </button>
-                  <p className="text-sm text-gray-500">Chỉ khách hàng mới có thể đặt lịch</p>
+                  <p className="text-sm text-gray-500">
+                    Chỉ khách hàng hoặc quản trị viên mới có thể đặt lịch
+                  </p>
                 </div>
               ) : (
-                <button 
+                <button
                   onClick={() => setShowScheduler(!showScheduler)}
                   className="bg-blue-600 text-white px-8 py-4 rounded-2xl font-semibold hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl flex items-center gap-2"
                 >
@@ -332,7 +259,7 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
       {showScheduler && (
         <Section background="gray" padding="lg">
           <Container>
-            <AppointmentScheduler 
+            <AppointmentScheduler
               plans={plans}
               doctor={doctor}
               onBookAppointment={handleBookAppointment}
@@ -361,16 +288,24 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
                   </h3>
                   <div className="space-y-3">
                     {plans.slice(0, 3).map((plan) => (
-                      <div key={plan.id || plan._id} className="border border-gray-200 rounded-lg p-3">
-                        <div className="font-medium text-gray-900">{plan.date}</div>
+                      <div
+                        key={plan.id || plan._id}
+                        className="border border-gray-200 rounded-lg p-3"
+                      >
+                        <div className="font-medium text-gray-900">
+                          {plan.date}
+                        </div>
                         <div className="text-sm text-gray-600 mt-1">
-                          {plan.timeSlots?.filter(slot => !slot.isBooked).length || 0} khung giờ có sẵn
+                          {plan.timeSlots?.filter((slot) => !slot.isBooked)
+                            .length || 0}{' '}
+                          khung giờ có sẵn
                         </div>
                       </div>
                     ))}
                   </div>
-                  {isAuthenticated && user?.role === 'customer' ? (
-                    <button 
+                  {isAuthenticated &&
+                  (user?.role === 'customer' || user?.role === 'admin') ? (
+                    <button
                       onClick={() => setShowScheduler(true)}
                       className="w-full mt-4 text-blue-600 hover:text-blue-800 font-medium flex items-center justify-center gap-2"
                     >
@@ -380,7 +315,9 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
                   ) : (
                     <div className="w-full mt-4 text-gray-400 font-medium flex items-center justify-center gap-2">
                       <Calendar className="w-4 h-4" />
-                      {!isAuthenticated ? 'Cần đăng nhập để đặt lịch' : 'Chỉ khách hàng có thể đặt lịch'}
+                      {!isAuthenticated
+                        ? 'Cần đăng nhập để đặt lịch'
+                        : 'Chỉ khách hàng hoặc quản trị viên có thể đặt lịch'}
                     </div>
                   )}
                 </div>
@@ -388,12 +325,17 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
 
               {/* Contact info */}
               <div className="bg-white rounded-2xl p-6 shadow-md">
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Thông Tin Liên Hệ</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-4">
+                  Thông Tin Liên Hệ
+                </h3>
                 <div className="space-y-3">
                   {doctor.phone && (
                     <div className="flex items-center gap-3">
                       <Phone className="w-5 h-5 text-blue-600" />
-                      <a href={`tel:${doctor.phone}`} className="text-gray-600 hover:text-blue-600">
+                      <a
+                        href={`tel:${doctor.phone}`}
+                        className="text-gray-600 hover:text-blue-600"
+                      >
                         {doctor.phone}
                       </a>
                     </div>
@@ -401,7 +343,10 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
                   {doctor.email && (
                     <div className="flex items-center gap-3">
                       <Mail className="w-5 h-5 text-blue-600" />
-                      <a href={`mailto:${doctor.email}`} className="text-gray-600 hover:text-blue-600">
+                      <a
+                        href={`mailto:${doctor.email}`}
+                        className="text-gray-600 hover:text-blue-600"
+                      >
                         {doctor.email}
                       </a>
                     </div>
@@ -425,9 +370,9 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
               </h2>
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {relatedDoctors.map((relatedDoctor) => (
-                  <DoctorCard 
-                    key={relatedDoctor.id || relatedDoctor._id} 
-                    doctor={relatedDoctor} 
+                  <DoctorCard
+                    key={relatedDoctor.id || relatedDoctor._id}
+                    doctor={relatedDoctor}
                   />
                 ))}
               </div>
@@ -437,16 +382,17 @@ export function DoctorDetailPage({ doctorId }: DoctorDetailPageProps) {
       </Section>
 
       {/* Floating CTA */}
-      {isAuthenticated && user?.role === 'customer' && (
-        <div className="fixed bottom-6 right-6 z-50 lg:hidden">
-          <button 
-            onClick={() => setShowScheduler(true)}
-            className="bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all duration-300"
-          >
-            <Calendar className="w-6 h-6" />
-          </button>
-        </div>
-      )}
+      {isAuthenticated &&
+        (user?.role === 'customer' || user?.role === 'admin') && (
+          <div className="fixed bottom-6 right-6 z-50 lg:hidden">
+            <button
+              onClick={() => setShowScheduler(true)}
+              className="bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all duration-300"
+            >
+              <Calendar className="w-6 h-6" />
+            </button>
+          </div>
+        )}
     </div>
   );
 }

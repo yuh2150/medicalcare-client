@@ -1,7 +1,7 @@
 // Home page components
-export { HeroBanner } from './HeroBanner';
-export { SearchSection } from './SearchSection';
-export { FeaturedServices } from './FeaturedServices';
 export { AboutSection } from './AboutSection';
-export { PatientTestimonials } from './PatientTestimonials';
+export { FeaturedServices } from './FeaturedServices';
+export { HeroBanner } from './HeroBanner';
 export { HomeContent } from './HomeContent';
+export { PatientTestimonials } from './PatientTestimonials';
+export { SearchSection } from './SearchSection';

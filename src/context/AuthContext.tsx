@@ -1,19 +1,22 @@
 'use client';
-
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
-import { AuthState, AuthContextType, LoginRequest, RegisterRequest, User } from '../types/auth';
-import { userAuthApi } from '../services/userAuthApi';
-import { TokenManager } from '../services/config';
-
-// Các loại hành động cho reducer
-type AuthAction =
-  | { type: 'SET_LOADING'; payload: boolean }
-  | { type: 'LOGIN_SUCCESS'; payload: { user: User; accessToken: string; refreshToken: string } }
-  | { type: 'LOGOUT' }
-  | { type: 'UPDATE_USER'; payload: User }
-  | { type: 'SET_TOKENS'; payload: { accessToken: string; refreshToken: string } };
-
-// Trạng thái ban đầu
+import { AUTH_CHANGED, TokenManager } from '@/services/config';
+import { userAuthApi } from '@/services/userAuthApi';
+import type {
+  AuthContextType,
+  AuthState,
+  LoginRequest,
+  RegisterRequest,
+  User,
+} from '@/types/auth';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useReducer,
+  useRef,
+  type ReactNode,
+} from 'react';
 const initialState: AuthState = {
   user: null,
   accessToken: null,
@@ -21,218 +24,155 @@ const initialState: AuthState = {
   isAuthenticated: false,
   isLoading: true,
 };
-
-// Auth reducer - Bộ xử lý trạng thái xác thực
-const authReducer = (state: AuthState, action: AuthAction): AuthState => {
-  switch (action.type) {
-    case 'SET_LOADING':
-      return {
-        ...state,
-        isLoading: action.payload,
-      };
-    case 'LOGIN_SUCCESS':
-      return {
-        ...state,
-        user: action.payload.user,
-        accessToken: action.payload.accessToken,
-        refreshToken: action.payload.refreshToken,
-        isAuthenticated: true,
-        isLoading: false,
-      };
-    case 'LOGOUT':
-      return {
-        ...state,
-        user: null,
-        accessToken: null,
-        refreshToken: null,
-        isAuthenticated: false,
-        isLoading: false,
-      };
-    case 'UPDATE_USER':
-      return {
-        ...state,
-        user: action.payload,
-      };
-    case 'SET_TOKENS':
-      return {
-        ...state,
-        accessToken: action.payload.accessToken,
-        refreshToken: action.payload.refreshToken,
-      };
-    default:
-      return state;
-  }
-};
-
-// Tạo context xác thực
+type Action =
+  | { type: 'session'; user: User; accessToken: string; refreshToken: string }
+  | { type: 'reset'; loading: boolean }
+  | { type: 'loading'; loading: boolean };
+function reducer(state: AuthState, action: Action): AuthState {
+  if (action.type === 'session')
+    return {
+      user: action.user,
+      accessToken: action.accessToken,
+      refreshToken: action.refreshToken,
+      isAuthenticated: true,
+      isLoading: false,
+    };
+  if (action.type === 'reset')
+    return { ...initialState, isLoading: action.loading };
+  return { ...state, isLoading: action.loading };
+}
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Component cung cấp xác thực
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, dispatch] = useReducer(authReducer, initialState);
-
-  // Khởi tạo auth state từ localStorage khi app load
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const verified = useRef<{ sessionId: string | null; user: User } | null>(null);
+  const previousIdentity = useRef<string | null>(null);
   useEffect(() => {
-    // Bỏ qua khởi tạo ở phía server
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    const initializeAuth = async () => {
+    let generation = 0,
+      disposed = false;
+    const synchronize = async () => {
+      const current = ++generation;
+      const access = TokenManager.getAccessToken(),
+        refresh = TokenManager.getRefreshToken();
+      const sessionId = TokenManager.getSessionId();
+      if (!access || !refresh) {
+        verified.current = null;
+        dispatch({ type: 'reset', loading: false });
+        return;
+      }
+      if (verified.current?.sessionId === sessionId) {
+        dispatch({ type: 'session', user: verified.current.user, accessToken: access, refreshToken: refresh });
+        return;
+      }
+      dispatch({ type: 'reset', loading: true });
       try {
-        const accessToken = TokenManager.getAccessToken();
-        const refreshToken = TokenManager.getRefreshToken();
-
-        if (accessToken && refreshToken) {
-          // Có token, cố gắng lấy thông tin người dùng
-          try {
-            const user = await userAuthApi.getProfile();
-            dispatch({
-              type: 'LOGIN_SUCCESS',
-              payload: { user, accessToken, refreshToken },
-            });
-          } catch (error) {
-            // Token không hợp lệ, xóa tokens
-            TokenManager.clearTokens();
-            dispatch({ type: 'SET_LOADING', payload: false });
-          }
-        } else {
-          dispatch({ type: 'SET_LOADING', payload: false });
+        const user = await userAuthApi.getProfile();
+        const accessToken = TokenManager.getAccessToken(),
+          refreshToken = TokenManager.getRefreshToken();
+        if (!disposed && current === generation && accessToken && refreshToken &&
+            sessionId === TokenManager.getSessionId()) {
+          verified.current = { sessionId, user };
+          dispatch({ type: 'session', user, accessToken, refreshToken });
         }
-      } catch (error) {
-        console.error('Lỗi khởi tạo xác thực:', error);
-        dispatch({ type: 'SET_LOADING', payload: false });
+      } catch (error: unknown) {
+        if (!disposed && current === generation) {
+          dispatch({ type: 'reset', loading: false });
+          console.error('Không thể xác minh phiên đăng nhập', error);
+        }
       }
     };
-
-    initializeAuth();
+    const onChange = () => {
+      void synchronize();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === null ||
+        event.key === 'admin_accessToken' ||
+        event.key === 'admin_refreshToken' ||
+        event.key === 'medicalcare_sessionId'
+      )
+        onChange();
+    };
+    window.addEventListener(AUTH_CHANGED, onChange);
+    window.addEventListener('storage', onStorage);
+    void synchronize();
+    return () => {
+      disposed = true;
+      generation++;
+      window.removeEventListener(AUTH_CHANGED, onChange);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
-
-  // Hàm đăng nhập
-  const login = async (credentials: LoginRequest): Promise<void> => {
+  useEffect(() => {
+    const identity = state.user?.id ?? null;
+    if (previousIdentity.current === identity) return;
+    previousIdentity.current = identity;
+    // Reset data and cancel old requests, but retain active query observers so
+    // they can refetch. clear() detaches them and can leave mounted UI pending.
+    void queryClient.resetQueries();
+  }, [state.user?.id, queryClient]);
+  const commit = (response: Awaited<ReturnType<typeof userAuthApi.login>>) =>
+    dispatch({ type: 'session', ...response });
+  const login = async (input: LoginRequest) => {
+    dispatch({ type: 'loading', loading: true });
     try {
-      dispatch({ type: 'SET_LOADING', payload: true });
-      
-      const response = await userAuthApi.login(credentials);
-      const { user, accessToken, refreshToken } = response;
-
-      // Lưu tokens vào localStorage
-      TokenManager.setTokens(accessToken, refreshToken);
-
-      dispatch({
-        type: 'LOGIN_SUCCESS',
-        payload: { user, accessToken, refreshToken },
-      });
+      commit(await userAuthApi.login(input));
     } catch (error) {
-      dispatch({ type: 'SET_LOADING', payload: false });
+      dispatch({ type: 'loading', loading: false });
       throw error;
     }
   };
-
-  // Hàm đăng ký
-  const register = async (userData: RegisterRequest): Promise<void> => {
+  const register = async (input: RegisterRequest) => {
+    dispatch({ type: 'loading', loading: true });
     try {
-      dispatch({ type: 'SET_LOADING', payload: true });
-      
-      const response = await userAuthApi.register(userData);
-      const { user, accessToken, refreshToken } = response;
-
-      // Lưu tokens vào localStorage
-      TokenManager.setTokens(accessToken, refreshToken);
-
-      dispatch({
-        type: 'LOGIN_SUCCESS',
-        payload: { user, accessToken, refreshToken },
-      });
+      commit(await userAuthApi.register(input));
     } catch (error) {
-      dispatch({ type: 'SET_LOADING', payload: false });
+      dispatch({ type: 'loading', loading: false });
       throw error;
     }
   };
-
-  // Hàm đăng xuất
-  const logout = async (): Promise<void> => {
+  const logout = async () => {
+    const sessionId = TokenManager.getSessionId();
     try {
-      // Gọi API đăng xuất để vô hiệu hóa token trên server
       await userAuthApi.logout();
-    } catch (error) {
-      // Nếu API đăng xuất thất bại, vẫn đăng xuất ở client
-      console.error('Lỗi API đăng xuất:', error);
     } finally {
-      // Xóa tokens và reset trạng thái
-      TokenManager.clearTokens();
-      dispatch({ type: 'LOGOUT' });
+      if (TokenManager.getSessionId() === sessionId || !TokenManager.getSessionId())
+        dispatch({ type: 'reset', loading: false });
     }
   };
-
-  // Hàm làm mới tokens
-  const refreshTokens = async (): Promise<void> => {
-    try {
-      const currentRefreshToken = TokenManager.getRefreshToken();
-      if (!currentRefreshToken) {
-        throw new Error('Không có refresh token khả dụng');
-      }
-
-      const response = await userAuthApi.refreshToken(currentRefreshToken);
-      const { accessToken, refreshToken } = response;
-
-      TokenManager.setTokens(accessToken, refreshToken);
-      dispatch({
-        type: 'SET_TOKENS',
-        payload: { accessToken, refreshToken },
-      });
-    } catch (error) {
-      // Refresh token hết hạn, đăng xuất người dùng
-      await logout();
-      throw error;
+  const refreshTokens = async () => {
+    const token = TokenManager.getRefreshToken();
+    if (!token) throw new Error('Cần đăng nhập');
+    await userAuthApi.refreshToken();
+  };
+  const updateProfile = async () => {
+    const sessionId = TokenManager.getSessionId();
+    const user = await userAuthApi.getProfile(),
+      accessToken = TokenManager.getAccessToken(),
+      refreshToken = TokenManager.getRefreshToken();
+    if (accessToken && refreshToken && sessionId === TokenManager.getSessionId()) {
+      verified.current = { sessionId, user };
+      dispatch({ type: 'session', user, accessToken, refreshToken });
     }
   };
-
-  // Hàm cập nhật hồ sơ
-  const updateProfile = async (): Promise<void> => {
-    try {
-      const user = await userAuthApi.getProfile();
-      dispatch({ type: 'UPDATE_USER', payload: user });
-    } catch (error) {
-      console.error('Lỗi cập nhật hồ sơ:', error);
-      throw error;
-    }
-  };
-
-  const contextValue: AuthContextType = {
-    ...state,
-    login,
-    register,
-    logout,
-    refreshTokens,
-    updateProfile,
-  };
-
   return (
-    <AuthContext.Provider value={contextValue}>
+    <AuthContext.Provider
+      value={{
+        ...state,
+        login,
+        register,
+        logout,
+        refreshTokens,
+        updateProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
-};
-
-// Custom hook để sử dụng AuthContext
-export const useAuth = (): AuthContextType => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    // Đối với SSR, trả về trạng thái mặc định thay vì throw error
-    if (typeof window === 'undefined') {
-      return {
-        ...initialState,
-        login: async () => {},
-        register: async () => {},
-        logout: async () => {},
-        refreshTokens: async () => {},
-        updateProfile: async () => {},
-      };
-    }
-    throw new Error('useAuth phải được sử dụng trong AuthProvider');
-  }
-  return context;
-};
-
+}
+export function useAuth(): AuthContextType {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error('useAuth phải được sử dụng trong AuthProvider');
+  return value;
+}
 export default AuthContext;

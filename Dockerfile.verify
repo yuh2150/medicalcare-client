@@ -1,0 +1,12 @@
+FROM node:24.23.0-bookworm-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+ENV NEXT_PUBLIC_API_URL=/api/v1
+ARG VERIFICATION_RUN
+RUN test -n "$VERIFICATION_RUN"
+RUN npm run build
+RUN npm run lint
+RUN npm run typecheck
+RUN npm test

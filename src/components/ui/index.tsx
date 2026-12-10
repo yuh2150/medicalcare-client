@@ -1,35 +1,50 @@
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle,
+  Info,
+  Loader2,
+  X,
+} from 'lucide-react';
 import React from 'react';
-import { AlertCircle, CheckCircle, Info, AlertTriangle, X, Loader2 } from 'lucide-react';
 
 // ====================
 // LOADING COMPONENTS
 // ====================
 
-export function LoadingSpinner({ size = 'md', className = '' }: { 
-  size?: 'sm' | 'md' | 'lg'; 
-  className?: string; 
+export function LoadingSpinner({
+  size = 'md',
+  className = '',
+}: {
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
 }) {
   const sizeClasses = {
     sm: 'h-6 w-6',
     md: 'h-12 w-12',
-    lg: 'h-16 w-16'
+    lg: 'h-16 w-16',
   };
 
   return (
     <div className={`flex items-center justify-center p-8 ${className}`}>
-      <div className={`animate-spin rounded-full border-b-2 border-blue-600 ${sizeClasses[size]}`}></div>
+      <div
+        className={`animate-spin rounded-full border-b-2 border-blue-600 ${sizeClasses[size]}`}
+      ></div>
     </div>
   );
 }
 
-export function InlineSpinner({ size = 'sm', className = '' }: { 
-  size?: 'sm' | 'md' | 'lg'; 
-  className?: string; 
+export function InlineSpinner({
+  size = 'sm',
+  className = '',
+}: {
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
 }) {
   const sizeClasses = {
     sm: 'w-4 h-4',
     md: 'w-6 h-6',
-    lg: 'w-8 h-8'
+    lg: 'w-8 h-8',
   };
 
   return (
@@ -51,14 +66,17 @@ export function SkeletonCard() {
   );
 }
 
-export function SkeletonText({ lines = 3, className = '' }: { 
-  lines?: number; 
-  className?: string; 
+export function SkeletonText({
+  lines = 3,
+  className = '',
+}: {
+  lines?: number;
+  className?: string;
 }) {
   return (
     <div className={`animate-pulse space-y-2 ${className}`}>
       {Array.from({ length: lines }).map((_, i) => (
-        <div 
+        <div
           key={i}
           className={`h-4 bg-gray-200 rounded ${
             i === lines - 1 ? 'w-3/4' : 'w-full'
@@ -81,12 +99,12 @@ interface AlertProps {
   className?: string;
 }
 
-export function Alert({ 
-  type = 'info', 
-  title, 
-  message, 
-  onClose, 
-  className = '' 
+export function Alert({
+  type = 'info',
+  title,
+  message,
+  onClose,
+  className = '',
 }: AlertProps) {
   const config = {
     success: {
@@ -94,35 +112,43 @@ export function Alert({
       borderColor: 'border-green-200',
       textColor: 'text-green-800',
       icon: CheckCircle,
-      iconColor: 'text-green-600'
+      iconColor: 'text-green-600',
     },
     error: {
       bgColor: 'bg-red-50',
       borderColor: 'border-red-200',
       textColor: 'text-red-800',
       icon: AlertCircle,
-      iconColor: 'text-red-600'
+      iconColor: 'text-red-600',
     },
     warning: {
       bgColor: 'bg-yellow-50',
       borderColor: 'border-yellow-200',
       textColor: 'text-yellow-800',
       icon: AlertTriangle,
-      iconColor: 'text-yellow-600'
+      iconColor: 'text-yellow-600',
     },
     info: {
       bgColor: 'bg-blue-50',
       borderColor: 'border-blue-200',
       textColor: 'text-blue-800',
       icon: Info,
-      iconColor: 'text-blue-600'
-    }
+      iconColor: 'text-blue-600',
+    },
   };
 
-  const { bgColor, borderColor, textColor, icon: Icon, iconColor } = config[type];
+  const {
+    bgColor,
+    borderColor,
+    textColor,
+    icon: Icon,
+    iconColor,
+  } = config[type];
 
   return (
-    <div className={`${bgColor} ${borderColor} border rounded-lg p-4 ${className}`}>
+    <div
+      className={`${bgColor} ${borderColor} border rounded-lg p-4 ${className}`}
+    >
       <div className="flex items-start">
         <Icon className={`w-5 h-5 ${iconColor} mr-3 mt-0.5 shrink-0`} />
         <div className="flex-1">
@@ -155,33 +181,35 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
 }
 
-export function Button({ 
-  variant = 'primary', 
-  size = 'md', 
-  loading = false, 
-  className = '', 
-  children, 
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  loading = false,
+  className = '',
+  children,
   disabled,
-  ...props 
+  ...props
 }: ButtonProps) {
-  const baseClasses = 'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
-  
+  const baseClasses =
+    'inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed';
+
   const variants = {
     primary: 'bg-blue-600 hover:bg-blue-700 text-white focus:ring-blue-500',
     secondary: 'bg-gray-600 hover:bg-gray-700 text-white focus:ring-gray-500',
-    outline: 'border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white focus:ring-blue-500',
+    outline:
+      'border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white focus:ring-blue-500',
     ghost: 'text-blue-600 hover:bg-blue-50 focus:ring-blue-500',
-    danger: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500'
+    danger: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500',
   };
 
   const sizes = {
     sm: 'px-3 py-2 text-sm',
     md: 'px-4 py-2 text-base',
-    lg: 'px-6 py-3 text-lg'
+    lg: 'px-6 py-3 text-lg',
   };
 
   return (
-    <button 
+    <button
       className={`${baseClasses} ${variants[variant]} ${sizes[size]} ${className}`}
       disabled={disabled || loading}
       {...props}
@@ -203,11 +231,11 @@ interface BadgeProps {
   className?: string;
 }
 
-export function Badge({ 
-  variant = 'primary', 
-  size = 'md', 
-  children, 
-  className = '' 
+export function Badge({
+  variant = 'primary',
+  size = 'md',
+  children,
+  className = '',
 }: BadgeProps) {
   const variants = {
     primary: 'bg-blue-100 text-blue-800',
@@ -215,17 +243,19 @@ export function Badge({
     success: 'bg-green-100 text-green-800',
     warning: 'bg-yellow-100 text-yellow-800',
     danger: 'bg-red-100 text-red-800',
-    info: 'bg-blue-100 text-blue-800'
+    info: 'bg-blue-100 text-blue-800',
   };
 
   const sizes = {
     sm: 'px-2 py-1 text-xs',
     md: 'px-3 py-1 text-sm',
-    lg: 'px-4 py-2 text-base'
+    lg: 'px-4 py-2 text-base',
   };
 
   return (
-    <span className={`inline-flex items-center font-medium rounded-full ${variants[variant]} ${sizes[size]} ${className}`}>
+    <span
+      className={`inline-flex items-center font-medium rounded-full ${variants[variant]} ${sizes[size]} ${className}`}
+    >
       {children}
     </span>
   );
@@ -242,17 +272,17 @@ interface CardProps {
   shadow?: 'sm' | 'md' | 'lg' | 'xl' | 'none';
 }
 
-export function Card({ 
-  children, 
-  className = '', 
-  padding = 'md', 
-  shadow = 'md' 
+export function Card({
+  children,
+  className = '',
+  padding = 'md',
+  shadow = 'md',
 }: CardProps) {
   const paddings = {
     none: '',
     sm: 'p-4',
     md: 'p-6',
-    lg: 'p-8'
+    lg: 'p-8',
   };
 
   const shadows = {
@@ -260,17 +290,25 @@ export function Card({
     sm: 'shadow-sm',
     md: 'shadow-md',
     lg: 'shadow-lg',
-    xl: 'shadow-xl'
+    xl: 'shadow-xl',
   };
 
   return (
-    <div className={`bg-white rounded-lg border border-gray-200 ${shadows[shadow]} ${paddings[padding]} ${className}`}>
+    <div
+      className={`bg-white rounded-lg border border-gray-200 ${shadows[shadow]} ${paddings[padding]} ${className}`}
+    >
       {children}
     </div>
   );
 }
 
-export function CardHeader({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+export function CardHeader({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <div className={`border-b border-gray-200 pb-4 mb-4 ${className}`}>
       {children}
@@ -278,7 +316,13 @@ export function CardHeader({ children, className = '' }: { children: React.React
   );
 }
 
-export function CardTitle({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+export function CardTitle({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <h3 className={`text-lg font-semibold text-gray-900 ${className}`}>
       {children}
@@ -286,12 +330,14 @@ export function CardTitle({ children, className = '' }: { children: React.ReactN
   );
 }
 
-export function CardContent({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={className}>
-      {children}
-    </div>
-  );
+export function CardContent({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return <div className={className}>{children}</div>;
 }
 
 // ====================
@@ -305,30 +351,35 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
 }
-
-export function Input({ 
-  label, 
-  error, 
-  helperText, 
-  leftIcon, 
-  rightIcon, 
-  className = '', 
-  ...props 
+export function Input({
+  label,
+  error,
+  helperText,
+  leftIcon,
+  rightIcon,
+  className = '',
+  ...props
 }: InputProps) {
   const inputClasses = `
-    block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400 
-    focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 
+    block w-full py-2 border rounded-md shadow-sm placeholder-gray-500 text-gray-900 font-medium
+    focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
     transition-colors duration-200
-    ${error ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300'}
-    ${leftIcon ? 'pl-10' : ''}
-    ${rightIcon ? 'pr-10' : ''}
+    ${error ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-[#D1D5DB]'}
     ${className}
   `;
+
+  const leftPadding = leftIcon ? '2.5rem' : '0.75rem';
+  const rightPadding = rightIcon ? '2.5rem' : '0.75rem';
+  const mergedStyle = {
+    paddingLeft: leftPadding,
+    paddingRight: rightPadding,
+    ...props.style,
+  };
 
   return (
     <div className="space-y-1">
       {label && (
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-semibold text-[#1F2937]">
           {label}
         </label>
       )}
@@ -338,7 +389,7 @@ export function Input({
             {leftIcon}
           </div>
         )}
-        <input className={inputClasses} {...props} />
+        <input className={inputClasses} style={mergedStyle} {...props} />
         {rightIcon && (
           <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
             {rightIcon}
@@ -352,7 +403,7 @@ export function Input({
         </p>
       )}
       {helperText && !error && (
-        <p className="text-sm text-gray-600">{helperText}</p>
+        <p className="text-sm text-[#4B5563]">{helperText}</p>
       )}
     </div>
   );
@@ -371,13 +422,13 @@ interface ModalProps {
   closeOnOverlayClick?: boolean;
 }
 
-export function Modal({ 
-  isOpen, 
-  onClose, 
-  title, 
-  children, 
-  size = 'md', 
-  closeOnOverlayClick = true 
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  size = 'md',
+  closeOnOverlayClick = true,
 }: ModalProps) {
   if (!isOpen) return null;
 
@@ -386,7 +437,7 @@ export function Modal({
     md: 'max-w-lg',
     lg: 'max-w-2xl',
     xl: 'max-w-4xl',
-    full: 'max-w-7xl'
+    full: 'max-w-7xl',
   };
 
   const handleOverlayClick = (e: React.MouseEvent) => {
@@ -397,13 +448,15 @@ export function Modal({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div 
+      <div
         className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0"
         onClick={handleOverlayClick}
       >
         <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" />
-        
-        <div className={`inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle w-full ${sizes[size]}`}>
+
+        <div
+          className={`inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle w-full ${sizes[size]}`}
+        >
           {title && (
             <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
@@ -415,9 +468,7 @@ export function Modal({
               </button>
             </div>
           )}
-          <div className="px-6 py-4">
-            {children}
-          </div>
+          <div className="px-6 py-4">{children}</div>
         </div>
       </div>
     </div>
@@ -439,20 +490,16 @@ export function Dropdown({ trigger, children, className = '' }: DropdownProps) {
 
   return (
     <div className={`relative inline-block text-left ${className}`}>
-      <div onClick={() => setIsOpen(!isOpen)}>
-        {trigger}
-      </div>
-      
+      <div onClick={() => setIsOpen(!isOpen)}>{trigger}</div>
+
       {isOpen && (
         <>
-          <div 
-            className="fixed inset-0 z-10" 
+          <div
+            className="fixed inset-0 z-10"
             onClick={() => setIsOpen(false)}
           />
           <div className="absolute right-0 z-20 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5">
-            <div className="py-1">
-              {children}
-            </div>
+            <div className="py-1">{children}</div>
           </div>
         </>
       )}
@@ -460,18 +507,18 @@ export function Dropdown({ trigger, children, className = '' }: DropdownProps) {
   );
 }
 
-export function DropdownItem({ 
-  children, 
-  onClick, 
-  className = '' 
-}: { 
-  children: React.ReactNode; 
-  onClick?: () => void; 
-  className?: string; 
+export function DropdownItem({
+  children,
+  onClick,
+  className = '',
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
 }) {
   return (
     <button
-      className={`block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors ${className}`}
+      className={`block w-full text-left px-4 py-2 text-sm text-[#111827] hover:bg-gray-50 hover:text-[#111827] transition-colors ${className}`}
       onClick={onClick}
     >
       {children}
@@ -496,18 +543,20 @@ export function Tooltip({ content, children, position = 'top' }: TooltipProps) {
     top: 'bottom-full left-1/2 transform -translate-x-1/2 mb-2',
     bottom: 'top-full left-1/2 transform -translate-x-1/2 mt-2',
     left: 'right-full top-1/2 transform -translate-y-1/2 mr-2',
-    right: 'left-full top-1/2 transform -translate-y-1/2 ml-2'
+    right: 'left-full top-1/2 transform -translate-y-1/2 ml-2',
   };
 
   return (
-    <div 
+    <div
       className="relative inline-block"
       onMouseEnter={() => setIsVisible(true)}
       onMouseLeave={() => setIsVisible(false)}
     >
       {children}
       {isVisible && (
-        <div className={`absolute z-50 px-2 py-1 text-xs text-white bg-gray-900 rounded whitespace-nowrap ${positions[position]}`}>
+        <div
+          className={`absolute z-50 px-2 py-1 text-xs text-white bg-gray-900 rounded whitespace-nowrap ${positions[position]}`}
+        >
           {content}
         </div>
       )}
@@ -528,12 +577,12 @@ export function SuccessMessage({ message }: { message: string }) {
 // ADDITIONAL EXPORTS
 // ====================
 
-// Form components  
+// Form components
 export * from './Form';
 
 // Table components
 export * from './Table';
 
 // Rich Text components
+export { getTextLength, HTMLContent, stripHTMLTags } from './HTMLContent';
 export { RichTextEditor } from './RichTextEditor';
-export { HTMLContent, stripHTMLTags, getTextLength } from './HTMLContent';

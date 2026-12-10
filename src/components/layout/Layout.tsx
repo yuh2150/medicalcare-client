@@ -10,13 +10,17 @@ interface ContainerProps {
   className?: string;
 }
 
-export function Container({ children, size = 'lg', className = '' }: ContainerProps) {
+export function Container({
+  children,
+  size = 'lg',
+  className = '',
+}: ContainerProps) {
   const sizes = {
     sm: 'max-w-2xl',
     md: 'max-w-4xl',
     lg: 'max-w-6xl',
     xl: 'max-w-7xl',
-    full: 'max-w-full'
+    full: 'max-w-full',
   };
 
   return (
@@ -33,17 +37,17 @@ interface SectionProps {
   padding?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
 }
 
-export function Section({ 
-  children, 
-  className = '', 
+export function Section({
+  children,
+  className = '',
   background = 'transparent',
-  padding = 'lg'
+  padding = 'lg',
 }: SectionProps) {
   const backgrounds = {
     white: 'bg-white',
     gray: 'bg-gray-50',
     blue: 'bg-blue-50',
-    transparent: 'bg-transparent'
+    transparent: 'bg-transparent',
   };
 
   const paddings = {
@@ -51,11 +55,13 @@ export function Section({
     sm: 'py-8',
     md: 'py-12',
     lg: 'py-16',
-    xl: 'py-24'
+    xl: 'py-24',
   };
 
   return (
-    <section className={`${backgrounds[background]} ${paddings[padding]} ${className}`}>
+    <section
+      className={`${backgrounds[background]} ${paddings[padding]} ${className}`}
+    >
       {children}
     </section>
   );
@@ -69,21 +75,26 @@ interface GridProps {
   className?: string;
 }
 
-export function Grid({ children, cols = 3, gap = 'md', className = '' }: GridProps) {
+export function Grid({
+  children,
+  cols = 3,
+  gap = 'md',
+  className = '',
+}: GridProps) {
   const gridCols = {
     1: 'grid-cols-1',
     2: 'grid-cols-1 md:grid-cols-2',
     3: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3',
     4: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4',
     6: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6',
-    12: 'grid-cols-12'
+    12: 'grid-cols-12',
   };
 
   const gaps = {
     sm: 'gap-4',
     md: 'gap-6',
     lg: 'gap-8',
-    xl: 'gap-12'
+    xl: 'gap-12',
   };
 
   return (
@@ -104,18 +115,18 @@ interface FlexProps {
   className?: string;
 }
 
-export function Flex({ 
-  children, 
-  direction = 'row', 
-  justify = 'start', 
+export function Flex({
+  children,
+  direction = 'row',
+  justify = 'start',
   align = 'start',
   wrap = false,
   gap = 'md',
-  className = '' 
+  className = '',
 }: FlexProps) {
   const directions = {
     row: 'flex-row',
-    col: 'flex-col'
+    col: 'flex-col',
   };
 
   const justifyClasses = {
@@ -124,7 +135,7 @@ export function Flex({
     end: 'justify-end',
     between: 'justify-between',
     around: 'justify-around',
-    evenly: 'justify-evenly'
+    evenly: 'justify-evenly',
   };
 
   const alignClasses = {
@@ -132,18 +143,20 @@ export function Flex({
     center: 'items-center',
     end: 'items-end',
     stretch: 'items-stretch',
-    baseline: 'items-baseline'
+    baseline: 'items-baseline',
   };
 
   const gaps = {
     sm: 'gap-2',
     md: 'gap-4',
     lg: 'gap-6',
-    xl: 'gap-8'
+    xl: 'gap-8',
   };
 
   return (
-    <div className={`flex ${directions[direction]} ${justifyClasses[justify]} ${alignClasses[align]} ${wrap ? 'flex-wrap' : ''} ${gaps[gap]} ${className}`}>
+    <div
+      className={`flex ${directions[direction]} ${justifyClasses[justify]} ${alignClasses[align]} ${wrap ? 'flex-wrap' : ''} ${gaps[gap]} ${className}`}
+    >
       {children}
     </div>
   );
@@ -162,7 +175,7 @@ export function Spacer({ size = 'md' }: SpacerProps) {
     lg: 'h-12',
     xl: 'h-16',
     '2xl': 'h-24',
-    '3xl': 'h-32'
+    '3xl': 'h-32',
   };
 
   return <div className={sizes[size]} />;
@@ -175,7 +188,11 @@ interface DividerProps {
   label?: string;
 }
 
-export function Divider({ orientation = 'horizontal', className = '', label }: DividerProps) {
+export function Divider({
+  orientation = 'horizontal',
+  className = '',
+  label,
+}: DividerProps) {
   if (orientation === 'vertical') {
     return <div className={`w-px bg-gray-200 ${className}`} />;
   }
@@ -249,7 +266,13 @@ interface StatItemProps {
   className?: string;
 }
 
-export function StatItem({ label, value, change, icon, className = '' }: StatItemProps) {
+export function StatItem({
+  label,
+  value,
+  change,
+  icon,
+  className = '',
+}: StatItemProps) {
   return (
     <div className={`bg-white overflow-hidden shadow rounded-lg ${className}`}>
       <div className="p-5">
@@ -259,13 +282,19 @@ export function StatItem({ label, value, change, icon, className = '' }: StatIte
           </div>
           <div className="ml-5 w-0 flex-1">
             <dl>
-              <dt className="text-sm font-medium text-gray-500 truncate">{label}</dt>
+              <dt className="text-sm font-medium text-gray-500 truncate">
+                {label}
+              </dt>
               <dd className="flex items-baseline">
-                <div className="text-2xl font-semibold text-gray-900">{value}</div>
+                <div className="text-2xl font-semibold text-gray-900">
+                  {value}
+                </div>
                 {change && (
                   <div
                     className={`ml-2 flex items-baseline text-sm font-semibold ${
-                      change.type === 'increase' ? 'text-green-600' : 'text-red-600'
+                      change.type === 'increase'
+                        ? 'text-green-600'
+                        : 'text-red-600'
                     }`}
                   >
                     {change.type === 'increase' ? (
@@ -295,7 +324,10 @@ export function StatItem({ label, value, change, icon, className = '' }: StatIte
                         />
                       </svg>
                     )}
-                    <span className="sr-only">{change.type === 'increase' ? 'Increased' : 'Decreased'} by</span>
+                    <span className="sr-only">
+                      {change.type === 'increase' ? 'Increased' : 'Decreased'}{' '}
+                      by
+                    </span>
                     {change.value}
                   </div>
                 )}
@@ -333,12 +365,12 @@ interface PageHeaderProps {
   className?: string;
 }
 
-export function PageHeader({ 
-  title, 
-  description, 
-  breadcrumb, 
-  actions, 
-  className = '' 
+export function PageHeader({
+  title,
+  description,
+  breadcrumb,
+  actions,
+  className = '',
 }: PageHeaderProps) {
   return (
     <div className={`bg-white shadow ${className}`}>
@@ -355,7 +387,9 @@ export function PageHeader({
                   <p className="mt-1 text-sm text-gray-500">{description}</p>
                 )}
               </div>
-              {actions && <div className="mt-4 flex md:mt-0 md:ml-4">{actions}</div>}
+              {actions && (
+                <div className="mt-4 flex md:mt-0 md:ml-4">{actions}</div>
+              )}
             </div>
           </div>
         </Container>

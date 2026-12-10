@@ -1,80 +1,61 @@
 'use client';
+import { MediaImage } from '@/components/ui/MediaImage';
+import { useDialog } from '@/hooks/useDialog';
+import { downloadCSV } from '@/lib/export';
+import { errorMessage } from '@/services/config';
+import { useQuery } from '@tanstack/react-query';
 
-import React, { useState, useEffect } from 'react';
-import { 
-  PlusIcon, 
-  PencilIcon, 
-  TrashIcon,
-  EyeIcon,
-  PhotoIcon,
+import { z } from 'zod';
+
+import AdminTable, { Column } from '@/components/admin/AdminTable';
+import { contentApi } from '@/services/contentApi';
+import { Article, BulkAction, TableFilter } from '@/types/admin';
+import {
   CalendarIcon,
   CheckCircleIcon,
-  XCircleIcon
+  EyeIcon,
+  PencilIcon,
+  PhotoIcon,
+  PlusIcon,
+  TrashIcon,
+  XCircleIcon,
 } from '@heroicons/react/24/outline';
-import AdminTable, { Column } from '@/components/admin/AdminTable';
-import { Article, TableFilter, BulkAction } from '@/types/admin';
+import React, { useState } from 'react';
 
 export default function NewsPage() {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [pagination, setPagination] = useState({
     current: 1,
     total: 0,
-    pageSize: 10
+    pageSize: 10,
   });
+  const [tableFilters, setTableFilters] = useState<Record<string, string>>({});
+  const pageQuery = useQuery({
+    queryKey: [
+      'NewsPage',
+      pagination.current,
+      pagination.pageSize,
+      tableFilters,
+    ],
+    queryFn: () =>
+      contentApi.articles({
+        page: pagination.current,
+        limit: pagination.pageSize,
+        ...tableFilters,
+      }),
+  });
+  const articles = pageQuery.data?.data ?? [];
+  const loading = pageQuery.isFetching;
+  const { refetch: loadArticles } = pageQuery;
+
   const [showArticleModal, setShowArticleModal] = useState(false);
   const [editingArticle, setEditingArticle] = useState<Article | null>(null);
-
-  useEffect(() => {
-    loadArticles();
-  }, [pagination.current, pagination.pageSize]);
-
-  const loadArticles = async () => {
-    try {
-      setLoading(true);
-      // Mock data
-      const mockArticles: Article[] = Array.from({ length: 15 }, (_, i) => ({
-        id: `article-${i + 1}`,
-        title: `Bài viết y khoa số ${i + 1}`,
-        slug: `bai-viet-y-khoa-so-${i + 1}`,
-        excerpt: `Tóm tắt của bài viết số ${i + 1}. Đây là một bài viết về chăm sóc sức khỏe...`,
-        content: `Nội dung chi tiết của bài viết số ${i + 1}...`,
-        featuredImage: i % 3 === 0 ? '/images/placeholder-doctor.png' : undefined,
-        status: ['draft', 'published', 'archived'][i % 3] as any,
-        categoryId: `cat-${(i % 4) + 1}`,
-        categoryName: ['Tin tức', 'Sức khỏe', 'Dinh dưỡng', 'Y học'][i % 4],
-        tags: [`tag${i + 1}`, `health`, `medical`],
-        authorId: `author-${(i % 3) + 1}`,
-        authorName: `Tác giả ${(i % 3) + 1}`,
-        publishedAt: i % 3 === 1 ? new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString() : undefined,
-        createdAt: new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString(),
-        updatedAt: new Date(Date.now() - i * 12 * 60 * 60 * 1000).toISOString(),
-        viewsCount: Math.floor(Math.random() * 10000),
-        likesCount: Math.floor(Math.random() * 500),
-        commentsCount: Math.floor(Math.random() * 50)
-      }));
-
-      const startIndex = (pagination.current - 1) * pagination.pageSize;
-      const endIndex = startIndex + pagination.pageSize;
-      
-      setArticles(mockArticles.slice(startIndex, endIndex));
-      setPagination(prev => ({
-        ...prev,
-        total: mockArticles.length
-      }));
-    } catch (error) {
-      console.error('Error loading articles:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleDeleteArticle = async (articleId: string) => {
     if (confirm('Bạn có chắc chắn muốn xóa bài viết này?')) {
       try {
-        // Mock delete
-        setArticles(prev => prev.filter(article => article.id !== articleId));
+        await contentApi.deleteArticle(articleId);
+        await loadArticles();
         alert('Xóa thành công!');
       } catch (error) {
         console.error('Delete article error:', error);
@@ -86,18 +67,21 @@ export default function NewsPage() {
   const handleBulkAction = async (action: string, keys: string[]) => {
     try {
       if (action === 'publish') {
-        setArticles(prev => prev.map(article => 
-          keys.includes(article.id) ? { ...article, status: 'published' as any } : article
-        ));
+        await Promise.all(
+          keys.map((id) => contentApi.saveArticle(id, { status: 'published' })),
+        );
+        await loadArticles();
         alert('Xuất bản thành công!');
       } else if (action === 'unpublish') {
-        setArticles(prev => prev.map(article => 
-          keys.includes(article.id) ? { ...article, status: 'draft' as any } : article
-        ));
+        await Promise.all(
+          keys.map((id) => contentApi.saveArticle(id, { status: 'draft' })),
+        );
+        await loadArticles();
         alert('Hủy xuất bản thành công!');
       } else if (action === 'delete') {
         if (confirm(`Bạn có chắc chắn muốn xóa ${keys.length} bài viết?`)) {
-          setArticles(prev => prev.filter(article => !keys.includes(article.id)));
+          await Promise.all(keys.map((id) => contentApi.deleteArticle(id)));
+          await loadArticles();
           alert('Xóa thành công!');
         }
       }
@@ -110,19 +94,27 @@ export default function NewsPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'published': return 'bg-green-100 text-green-800';
-      case 'draft': return 'bg-yellow-100 text-yellow-800';
-      case 'archived': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'published':
+        return 'bg-green-100 text-green-800';
+      case 'draft':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'archived':
+        return 'bg-gray-100 text-gray-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'published': return 'Đã xuất bản';
-      case 'draft': return 'Bản nháp';
-      case 'archived': return 'Lưu trữ';
-      default: return status;
+      case 'published':
+        return 'Đã xuất bản';
+      case 'draft':
+        return 'Bản nháp';
+      case 'archived':
+        return 'Lưu trữ';
+      default:
+        return status;
     }
   };
 
@@ -131,72 +123,84 @@ export default function NewsPage() {
       key: 'featuredImage',
       title: 'Ảnh',
       width: '80px',
-      render: (value: any, record: any) => (
+      render: (_value: unknown, record) => (
         <div className="shrink-0 h-12 w-12">
-          {value ? (
-            <img 
-              className="h-12 w-12 rounded object-cover" 
-              src={value} 
-              alt={record.title} 
+          {record.featuredImage ? (
+            <MediaImage width={48} height={48}
+              className="h-12 w-12 rounded object-cover"
+              src={record.featuredImage}
+              alt={record.title}
             />
           ) : (
             <PhotoIcon className="h-12 w-12 text-gray-300 border rounded" />
           )}
         </div>
-      )
+      ),
     },
     {
       key: 'title',
       title: 'Tiêu đề',
       sortable: true,
-      render: (value: any, record: any) => (
+      render: (_value: unknown, record) => (
         <div className="max-w-xs">
-          <div className="text-sm font-medium text-gray-900 truncate">{value}</div>
+          <div className="text-sm font-medium text-gray-900 truncate">
+            {record.title}
+          </div>
           <div className="text-sm text-gray-500 truncate">{record.excerpt}</div>
-          <div className="text-xs text-gray-400">Danh mục: {record.category}</div>
+          <div className="text-xs text-gray-400">
+            Danh mục: {record.categoryName}
+          </div>
         </div>
-      )
+      ),
     },
     {
       key: 'authorName',
       title: 'Tác giả',
       sortable: true,
-      render: (value: any) => <span className="text-sm">{value}</span>
+      render: (_value: unknown, record) => (
+        <span className="text-sm">{record.authorName}</span>
+      ),
     },
     {
       key: 'status',
       title: 'Trạng thái',
       sortable: true,
-      render: (value: any) => (
-        <span className={`inline-flex px-2 py-1 text-xs rounded-full ${getStatusColor(value)}`}>
-          {getStatusText(value)}
+      render: (_value: unknown, record) => (
+        <span
+          className={`inline-flex px-2 py-1 text-xs rounded-full ${getStatusColor(record.status)}`}
+        >
+          {getStatusText(record.status)}
         </span>
-      )
+      ),
     },
     {
-      key: 'views',
+      key: 'viewsCount',
       title: 'Lượt xem',
       sortable: true,
-      render: (value: any) => <span className="text-sm">{value?.toLocaleString()}</span>
+      render: (_value: unknown, record) => (
+        <span className="text-sm">{record.viewsCount?.toLocaleString()}</span>
+      ),
     },
     {
       key: 'publishedAt',
       title: 'Ngày xuất bản',
       sortable: true,
-      render: (value: any) => (
+      render: (_value: unknown, record) => (
         <div className="flex items-center gap-1">
           <CalendarIcon className="h-4 w-4 text-gray-400" />
           <span className="text-sm">
-            {value ? new Date(value).toLocaleDateString('vi-VN') : 'Chưa xuất bản'}
+            {record.publishedAt
+              ? new Date(record.publishedAt).toLocaleDateString('vi-VN')
+              : 'Chưa xuất bản'}
           </span>
         </div>
-      )
+      ),
     },
     {
       key: 'actions',
       title: 'Thao tác',
       width: '120px',
-      render: (_, record: any) => (
+      render: (_, record) => (
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
@@ -226,8 +230,8 @@ export default function NewsPage() {
             <TrashIcon className="h-4 w-4" />
           </button>
         </div>
-      )
-    }
+      ),
+    },
   ];
 
   const filters: TableFilter[] = [
@@ -238,8 +242,8 @@ export default function NewsPage() {
       options: [
         { label: 'Đã xuất bản', value: 'published' },
         { label: 'Bản nháp', value: 'draft' },
-        { label: 'Lưu trữ', value: 'archived' }
-      ]
+        { label: 'Lưu trữ', value: 'archived' },
+      ],
     },
     {
       key: 'category',
@@ -249,39 +253,39 @@ export default function NewsPage() {
         { label: 'Tin tức', value: 'Tin tức' },
         { label: 'Sức khỏe', value: 'Sức khỏe' },
         { label: 'Dinh dưỡng', value: 'Dinh dưỡng' },
-        { label: 'Y học', value: 'Y học' }
-      ]
+        { label: 'Y học', value: 'Y học' },
+      ],
     },
     {
       key: 'author',
       label: 'Tác giả',
       type: 'text',
-      placeholder: 'Tên tác giả'
+      placeholder: 'Tên tác giả',
     },
     {
       key: 'dateFrom',
       label: 'Từ ngày',
-      type: 'date'
-    }
+      type: 'date',
+    },
   ];
 
   const bulkActions: BulkAction[] = [
     {
       key: 'publish',
       label: 'Xuất bản',
-      icon: CheckCircleIcon
+      icon: CheckCircleIcon,
     },
     {
       key: 'unpublish',
       label: 'Hủy xuất bản',
-      icon: XCircleIcon
+      icon: XCircleIcon,
     },
     {
       key: 'delete',
       label: 'Xóa',
       icon: TrashIcon,
-      danger: true
-    }
+      danger: true,
+    },
   ];
 
   return (
@@ -303,26 +307,43 @@ export default function NewsPage() {
         </button>
       </div>
 
+      {pageQuery.error && (
+        <p role="alert" className="text-red-600 mb-4">
+          {errorMessage(pageQuery.error)}
+        </p>
+      )}
       <AdminTable
+        onSearch={(search) => {
+          setTableFilters((previous) => ({ ...previous, search }));
+          setPagination((previous) => ({ ...previous, current: 1 }));
+        }}
+        onFilter={(filters) => {
+          setTableFilters(filters);
+          setPagination((previous) => ({ ...previous, current: 1 }));
+        }}
         data={articles}
         columns={columns}
         loading={loading}
         pagination={{
           current: pagination.current,
-          total: pagination.total,
+          total: pageQuery.data?.pagination.total ?? 0,
           pageSize: pagination.pageSize,
-          onChange: (page: any, pageSize: any) => setPagination(prev => ({ ...prev, current: page, pageSize }))
+          onChange: (page, pageSize) =>
+            setPagination((prev) => ({ ...prev, current: page, pageSize })),
         }}
         selection={{
           selectedKeys,
           onChange: setSelectedKeys,
-          getRowKey: (record: any) => record.id
+          getRowKey: (record) => record.id,
         }}
         filters={filters}
         bulkActions={bulkActions}
         onBulkAction={handleBulkAction}
         onExport={() => {
-          alert('Tính năng xuất CSV sẽ được triển khai sau');
+          downloadCSV(
+            'articles.csv',
+            articles.map((row) => ({ ...row })),
+          );
         }}
       />
 
@@ -353,6 +374,7 @@ interface ArticleModalProps {
 }
 
 function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
+  const dialogRef = useDialog(true, onClose);
   const [formData, setFormData] = useState({
     title: article?.title || '',
     slug: article?.slug || '',
@@ -362,7 +384,7 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
     status: article?.status || 'draft',
     category: article?.categoryName || '',
     tags: article?.tags?.join(', ') || '',
-    authorName: article?.authorName || ''
+    authorName: article?.authorName || '',
   });
   const [loading, setLoading] = useState(false);
 
@@ -379,10 +401,10 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
   };
 
   const handleTitleChange = (title: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       title,
-      slug: generateSlug(title)
+      slug: generateSlug(title),
     }));
   };
 
@@ -391,10 +413,16 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
     setLoading(true);
 
     try {
-      // Mock save
-      console.log('Saving article:', formData);
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
+      await contentApi.saveArticle(article?.id, {
+        ...formData,
+        status: formData.status as Article['status'],
+        categoryName: formData.category,
+        tags: formData.tags
+          .split(',')
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+      });
+
       alert(article ? 'Cập nhật thành công!' : 'Tạo bài viết thành công!');
       onSave();
     } catch (error) {
@@ -406,7 +434,14 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Hộp thoại quản trị"
+      tabIndex={-1}
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    >
       <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           <h2 className="text-lg font-semibold mb-4">
@@ -436,7 +471,9 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
                 <input
                   type="text"
                   value={formData.slug}
-                  onChange={(e) => setFormData(prev => ({ ...prev, slug: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, slug: e.target.value }))
+                  }
                   className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
@@ -448,7 +485,12 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
                 <select
                   required
                   value={formData.category}
-                  onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      category: e.target.value,
+                    }))
+                  }
                   className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="">Chọn danh mục</option>
@@ -466,7 +508,14 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
                 <select
                   required
                   value={formData.status}
-                  onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value as any }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      status: z
+                        .enum(['draft', 'published', 'archived'])
+                        .parse(e.target.value),
+                    }))
+                  }
                   className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="draft">Bản nháp</option>
@@ -482,7 +531,12 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
                 <input
                   type="text"
                   value={formData.authorName}
-                  onChange={(e) => setFormData(prev => ({ ...prev, authorName: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      authorName: e.target.value,
+                    }))
+                  }
                   className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
@@ -494,7 +548,9 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
                 <input
                   type="text"
                   value={formData.tags}
-                  onChange={(e) => setFormData(prev => ({ ...prev, tags: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, tags: e.target.value }))
+                  }
                   placeholder="VD: sức khỏe, y tế, dinh dưỡng"
                   className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
@@ -509,14 +565,19 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
               <input
                 type="url"
                 value={formData.featuredImage}
-                onChange={(e) => setFormData(prev => ({ ...prev, featuredImage: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    featuredImage: e.target.value,
+                  }))
+                }
                 className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
               {formData.featuredImage && (
                 <div className="mt-2">
-                  <img 
-                    src={formData.featuredImage} 
-                    alt="Preview" 
+                  <MediaImage width={96} height={96}
+                    src={formData.featuredImage}
+                    alt="Preview"
                     className="h-24 w-24 object-cover rounded border"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none';
@@ -534,7 +595,9 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
               <textarea
                 rows={3}
                 value={formData.excerpt}
-                onChange={(e) => setFormData(prev => ({ ...prev, excerpt: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, excerpt: e.target.value }))
+                }
                 className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Tóm tắt ngắn gọn về nội dung bài viết..."
               />
@@ -549,7 +612,9 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
                 rows={12}
                 required
                 value={formData.content}
-                onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, content: e.target.value }))
+                }
                 className="text-gray-500 w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm"
                 placeholder="Nhập nội dung bài viết (có thể sử dụng Markdown)..."
               />
@@ -571,7 +636,7 @@ function ArticleModal({ article, onClose, onSave }: ArticleModalProps) {
                 disabled={loading}
                 className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
               >
-                {loading ? 'Đang lưu...' : (article ? 'Cập nhật' : 'Tạo mới')}
+                {loading ? 'Đang lưu...' : article ? 'Cập nhật' : 'Tạo mới'}
               </button>
             </div>
           </form>

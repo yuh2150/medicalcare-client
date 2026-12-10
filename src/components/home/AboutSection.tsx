@@ -1,6 +1,6 @@
-import Link from 'next/link';
+import { Award, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
-import { ChevronRight, Award } from 'lucide-react';
+import Link from 'next/link';
 
 // Section Giới thiệu
 export function AboutSection() {
@@ -18,9 +18,10 @@ export function AboutSection() {
                 Dịch Vụ Y Tế Đáng Tin Cậy Cho Gia Đình Bạn
               </h2>
               <p className="text-lg text-gray-600 leading-relaxed">
-                Với hơn 20 năm kinh nghiệm, WebMedical đã cung cấp các dịch vụ chăm sóc sức khỏe 
-                đặc biệt cho các gia đình trong khu vực. Cam kết của chúng tôi về sự xuất sắc 
-                và chăm sóc lấy bệnh nhân làm trung tâm là điều tạo nên sự khác biệt.
+                Với hơn 20 năm kinh nghiệm, WebMedical đã cung cấp các dịch vụ
+                chăm sóc sức khỏe đặc biệt cho các gia đình trong khu vực. Cam
+                kết của chúng tôi về sự xuất sắc và chăm sóc lấy bệnh nhân làm
+                trung tâm là điều tạo nên sự khác biệt.
               </p>
             </div>
 
@@ -30,7 +31,7 @@ export function AboutSection() {
                 'Trang thiết bị y tế hiện đại',
                 'Đội ngũ chuyên gia y tế có trình độ cao',
                 'Đa dạng chuyên khoa toàn diện',
-                'Dịch vụ cấp cứu 24/7'
+                'Dịch vụ cấp cứu 24/7',
               ].map((feature, index) => (
                 <div key={index} className="flex items-center gap-3">
                   <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center">
@@ -41,7 +42,7 @@ export function AboutSection() {
               ))}
             </div>
 
-            <Link 
+            <Link
               href="/about"
               className="inline-flex items-center gap-2 bg-blue-600 text-white px-8 py-4 rounded-2xl font-semibold hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl"
             >
@@ -68,7 +69,9 @@ export function AboutSection() {
                 </div>
                 <div>
                   <div className="text-2xl font-bold text-gray-900">20+</div>
-                  <div className="text-sm text-gray-600">Năm Kinh Nghiệm Xuất Sắc</div>
+                  <div className="text-sm text-gray-600">
+                    Năm Kinh Nghiệm Xuất Sắc
+                  </div>
                 </div>
               </div>
             </div>

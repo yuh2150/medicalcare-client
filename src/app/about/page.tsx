@@ -6,5 +6,6 @@ export default function About() {
 
 export const metadata = {
   title: 'Về Chúng Tôi - MedicalCare',
-  description: 'Tìm hiểu về MedicalCare - hệ thống chăm sóc sức khỏe hàng đầu với hơn 15 năm kinh nghiệm.',
+  description:
+    'Tìm hiểu về MedicalCare - hệ thống chăm sóc sức khỏe hàng đầu với hơn 15 năm kinh nghiệm.',
 };

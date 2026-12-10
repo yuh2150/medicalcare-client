@@ -1,35 +1,49 @@
 'use client';
+import { calendarDate, clinicToday } from '@/lib/calendar';
 
-import { useState, useEffect } from 'react';
-import { Calendar, Clock, ChevronLeft, ChevronRight, Check } from 'lucide-react';
-import { format, addDays, isSameDay, parseISO, startOfDay } from 'date-fns';
+import type { Doctor, Plan, TimeSlot } from '@/types';
+import { addDays, format, isSameDay, parseISO } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { AppointmentBookingModal, type AppointmentBookingData } from './AppointmentBookingModal';
-import type { Plan, TimeSlot, Doctor } from '@/types';
+import {
+  Calendar,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+} from 'lucide-react';
+import { useState } from 'react';
+import {
+  AppointmentBookingModal,
+  type AppointmentBookingData,
+} from './AppointmentBookingModal';
 
 interface AppointmentSchedulerProps {
   plans: Plan[];
   doctor: Doctor;
-  onBookAppointment?: (bookingData: AppointmentBookingData) => void;
+  onBookAppointment: (bookingData: AppointmentBookingData) => Promise<void>;
   className?: string;
 }
 
-export function AppointmentScheduler({ 
-  plans, 
+export function AppointmentScheduler({
+  plans,
   doctor,
   onBookAppointment,
-  className = ''
+  className = '',
 }: AppointmentSchedulerProps) {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState<TimeSlot | null>(null);
-  const [currentWeekStart, setCurrentWeekStart] = useState<Date>(startOfDay(new Date()));
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<TimeSlot | null>(
+    null,
+  );
+  const [currentWeekStart, setCurrentWeekStart] = useState<Date>(
+    calendarDate(clinicToday()),
+  );
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState<string>('');
 
   // Get available dates from plans
   const availableDates = plans
-    .map(plan => parseISO(plan.date))
-    .filter(date => date >= startOfDay(new Date()));
+    .map((plan) => parseISO(plan.date))
+    .filter((date) => date >= calendarDate(clinicToday()));
 
   // Get week dates
   const getWeekDates = (startDate: Date) => {
@@ -39,23 +53,26 @@ export function AppointmentScheduler({
   const weekDates = getWeekDates(currentWeekStart);
 
   // Get plan for selected date
-  const selectedPlan = selectedDate 
-    ? plans.find(plan => isSameDay(parseISO(plan.date), selectedDate))
+  const selectedPlan = selectedDate
+    ? plans.find((plan) => isSameDay(parseISO(plan.date), selectedDate))
     : null;
 
   // Available time slots for selected date
-  const availableTimeSlots = selectedPlan?.timeSlots?.filter(slot => !slot.isBooked) || [];
+  const availableTimeSlots =
+    selectedPlan?.timeSlots?.filter((slot) => !slot.isBooked) || [];
 
   const goToPreviousWeek = () => {
-    setCurrentWeekStart(prev => addDays(prev, -7));
+    setCurrentWeekStart((prev) => addDays(prev, -7));
   };
 
   const goToNextWeek = () => {
-    setCurrentWeekStart(prev => addDays(prev, 7));
+    setCurrentWeekStart((prev) => addDays(prev, 7));
   };
 
   const handleDateSelect = (date: Date) => {
-    const hasPlans = availableDates.some(availableDate => isSameDay(availableDate, date));
+    const hasPlans = availableDates.some((availableDate) =>
+      isSameDay(availableDate, date),
+    );
     if (hasPlans) {
       setSelectedDate(date);
       setSelectedTimeSlot(null);
@@ -87,11 +104,13 @@ export function AppointmentScheduler({
   };
 
   const isDateAvailable = (date: Date) => {
-    return availableDates.some(availableDate => isSameDay(availableDate, date));
+    return availableDates.some((availableDate) =>
+      isSameDay(availableDate, date),
+    );
   };
 
   const isDateInPast = (date: Date) => {
-    return date < startOfDay(new Date());
+    return date < calendarDate(clinicToday());
   };
 
   return (
@@ -104,17 +123,20 @@ export function AppointmentScheduler({
       {/* Week navigation */}
       <div className="flex items-center justify-between mb-4">
         <button
+          aria-label="Tuần trước"
           onClick={goToPreviousWeek}
           className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
-        
+
         <span className="font-medium text-gray-900">
-          {format(weekDates[0], 'dd/MM', { locale: vi })} - {format(weekDates[6], 'dd/MM/yyyy', { locale: vi })}
+          {format(weekDates[0], 'dd/MM', { locale: vi })} -{' '}
+          {format(weekDates[6], 'dd/MM/yyyy', { locale: vi })}
         </span>
-        
+
         <button
+          aria-label="Tuần sau"
           onClick={goToNextWeek}
           className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
         >
@@ -128,7 +150,7 @@ export function AppointmentScheduler({
           const isAvailable = isDateAvailable(date);
           const isPast = isDateInPast(date);
           const isSelected = selectedDate && isSameDay(date, selectedDate);
-          
+
           return (
             <button
               key={index}
@@ -136,20 +158,19 @@ export function AppointmentScheduler({
               disabled={!isAvailable || isPast}
               className={`
                 p-3 rounded-lg text-center transition-all duration-200
-                ${isSelected 
-                  ? 'bg-blue-600 text-white' 
-                  : isAvailable && !isPast
-                    ? 'bg-blue-50 text-blue-600 hover:bg-blue-100' 
-                    : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                ${
+                  isSelected
+                    ? 'bg-blue-600 text-white'
+                    : isAvailable && !isPast
+                      ? 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                 }
               `}
             >
               <div className="text-xs">
                 {format(date, 'EEE', { locale: vi })}
               </div>
-              <div className="font-bold">
-                {format(date, 'dd')}
-              </div>
+              <div className="font-bold">{format(date, 'dd')}</div>
               {isAvailable && !isPast && (
                 <div className="w-2 h-2 bg-green-500 rounded-full mx-auto mt-1"></div>
               )}
@@ -165,20 +186,21 @@ export function AppointmentScheduler({
             <Clock className="w-4 h-4 text-blue-600" />
             Chọn Giờ Khám - {format(selectedDate, 'dd/MM/yyyy', { locale: vi })}
           </h4>
-          
+
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {availableTimeSlots.map((timeSlot, index) => {
               const isSelected = selectedTimeSlot === timeSlot;
-              
+
               return (
                 <button
                   key={timeSlot._id || index}
                   onClick={() => handleTimeSlotSelect(timeSlot)}
                   className={`
                     p-3 rounded-lg text-sm font-medium transition-all duration-200
-                    ${isSelected
-                      ? 'bg-green-600 text-white'
-                      : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+                    ${
+                      isSelected
+                        ? 'bg-green-600 text-white'
+                        : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
                     }
                   `}
                 >
@@ -217,12 +239,16 @@ export function AppointmentScheduler({
               <span className="font-medium">Đã chọn:</span>
             </div>
             <div className="mt-2 text-sm text-green-700">
-              <div>Ngày: {selectedDate && format(selectedDate, 'dd/MM/yyyy, EEEE', { locale: vi })}</div>
+              <div>
+                Ngày:{' '}
+                {selectedDate &&
+                  format(selectedDate, 'dd/MM/yyyy, EEEE', { locale: vi })}
+              </div>
               <div>Giờ: {selectedTimeSlot?.time}</div>
             </div>
           </div>
-          
-          <button 
+
+          <button
             onClick={handleBookAppointment}
             className="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
           >

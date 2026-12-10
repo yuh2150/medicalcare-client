@@ -1,56 +1,23 @@
-import { 
-  Appointment, 
-  AppointmentStatus,
-  PaginatedResponse, 
-  ApiResponse, 
-  ApiFilter 
-} from '@/types/admin';
+import type { ApiFilter, Appointment, AppointmentStatus } from '@/types/admin';
+import { z } from 'zod';
 import { apiClient } from './config';
-
-// API endpoints for appointments
-const ENDPOINTS = {
-  appointments: '/medicalcare/api/appointments',
-  appointment: (id: string) => `/medicalcare/api/appointments/${id}`,
-  book: '/medicalcare/api/appointments',
-  cancel: (id: string) => `/medicalcare/api/appointments/${id}/cancel`,
-  confirm: (id: string) => `/medicalcare/api/appointments/${id}/confirm`,
-  complete: (id: string) => `/medicalcare/api/appointments/${id}/complete`,
-  bulkAction: '/medicalcare/api/appointments/bulk',
-  statistics: '/medicalcare/api/appointments/statistics'
-};
-
-// Interface for creating/updating appointments
+import { appointmentSchema, parsePage } from './models';
+import { bulk } from './result';
 export interface CreateAppointmentRequest {
-  customerId: string;
+  customerId?: string;
   doctorId: string;
   planId: string;
-  date: string; // YYYY-MM-DD
-  timeSlot: string; // HH:mm-HH:mm
+  date: string;
+  timeSlot: string;
   reason?: string;
   notes?: string;
 }
-
-export interface UpdateAppointmentRequest {
-  customerId?: string;
-  doctorId?: string;
-  planId?: string;
-  date?: string;
-  timeSlot?: string;
+export interface UpdateAppointmentRequest extends Partial<CreateAppointmentRequest> {
   status?: AppointmentStatus;
-  reason?: string;
-  notes?: string;
   diagnosis?: string;
   prescription?: string;
   fee?: number;
 }
-
-// Bulk actions interface
-export interface BulkAppointmentAction {
-  action: 'confirm' | 'cancel' | 'complete' | 'delete';
-  ids: string[];
-}
-
-// Appointment filters
 export interface AppointmentFilter extends ApiFilter {
   doctorId?: string;
   customerId?: string;
@@ -59,208 +26,91 @@ export interface AppointmentFilter extends ApiFilter {
   dateTo?: string;
   specialtyId?: string;
 }
-
+export interface BulkAppointmentAction {
+  action: 'confirm' | 'cancel' | 'complete' | 'delete';
+  ids: string[];
+}
+const endpoint = (id: string) => '/appointments/' + encodeURIComponent(id);
+const readAppointment = async (id: string): Promise<Appointment> =>
+  appointmentSchema.parse((await apiClient.get<unknown>(endpoint(id))).data);
 const appointmentApi = {
-  // Get all appointments with pagination and filters
-  getAppointments: async (filter: AppointmentFilter = { page: 1, limit: 10 }): Promise<PaginatedResponse<Appointment>> => {
-    try {
-      console.log('Fetching appointments with filter:', filter);
-      
-      const params = new URLSearchParams();
-      Object.entries(filter).forEach(([key, value]) => {
-        if (value !== undefined && value !== '') {
-          params.append(key, String(value));
-        }
-      });
-
-      const response = await apiClient.get(`${ENDPOINTS.appointments}?${params.toString()}`);
-      console.log('Appointments API response:', response.data);
-      
-      // Transform response to match expected format (similar to other APIs)
-      return {
-        data: response.data || [],
-        pagination: {
-          page: filter.page || 1,
-          limit: filter.limit || 10,
-          total: response.data?.length || 0,
-          totalPages: Math.ceil((response.data?.length || 0) / (filter.limit || 10)),
-          hasNext: false,
-          hasPrev: false
-        }
-      };
-    } catch (error: any) {
-      console.error('Error fetching appointments:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to fetch appointments');
-    }
+  async getAppointments(filter: AppointmentFilter = { page: 1, limit: 10 }) {
+    return parsePage(
+      appointmentSchema,
+      (await apiClient.get<unknown>('/appointments', { params: filter })).data,
+    );
   },
-
-  // Get appointment by ID
-  getAppointment: async (id: string): Promise<Appointment> => {
-    try {
-      if (!id || id.trim() === '') {
-        throw new Error('Appointment ID is required');
-      }
-
-      console.log('Fetching appointment with ID:', id);
-      const response = await apiClient.get(ENDPOINTS.appointment(id));
-      console.log('Appointment API response:', response.data);
-      
-      return response.data;
-    } catch (error: any) {
-      console.error('Error fetching appointment:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to fetch appointment');
-    }
+  async getMyAppointments(
+    customerId: string,
+    filter: { page?: number; limit?: number; status?: AppointmentStatus } = {},
+  ) {
+    return parsePage(
+      appointmentSchema,
+      (
+        await apiClient.get<unknown>(
+          '/appointments/customer/' + encodeURIComponent(customerId),
+          { params: { page: 1, limit: 10, ...filter } },
+        )
+      ).data,
+    );
   },
-
-  // Create new appointment (book)
-  createAppointment: async (data: CreateAppointmentRequest): Promise<Appointment> => {
-    try {
-      // Validate required fields
-      if (!data.customerId || !data.doctorId || !data.planId || !data.date || !data.timeSlot) {
-        throw new Error('Missing required fields: customerId, doctorId, planId, date, timeSlot, type');
-      }
-
-      console.log('Creating appointment with data:', data);
-      const response = await apiClient.post(ENDPOINTS.book, data);
-      console.log('Create appointment API response:', response.data);
-      
-      return response.data;
-    } catch (error: any) {
-      console.error('Error creating appointment:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to create appointment');
-    }
+  getAppointment: readAppointment,
+  async createAppointment(input: CreateAppointmentRequest) {
+    const response = await apiClient.post<unknown>('/appointments', {
+      ...input,
+      date: input.date.slice(0, 10),
+    });
+    return readAppointment(
+      z.object({ id: z.string().min(1) }).parse(response.data).id,
+    );
   },
-
-  // Update appointment
-  updateAppointment: async (id: string, data: UpdateAppointmentRequest): Promise<Appointment> => {
-    try {
-      if (!id || id.trim() === '') {
-        throw new Error('Appointment ID is required');
-      }
-
-      console.log('Updating appointment:', id, 'with data:', data);
-      const response = await apiClient.put(ENDPOINTS.appointment(id), data);
-      console.log('Update appointment API response:', response.data);
-      
-      return response.data;
-    } catch (error: any) {
-      console.error('Error updating appointment:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to update appointment');
-    }
+  async updateAppointment(id: string, input: UpdateAppointmentRequest) {
+    await apiClient.put(endpoint(id), {
+      ...input,
+      ...(input.date ? { date: input.date.slice(0, 10) } : {}),
+    });
+    return readAppointment(id);
   },
-
-  // Delete appointment
-  deleteAppointment: async (id: string): Promise<void> => {
-    try {
-      if (!id || id.trim() === '') {
-        throw new Error('Appointment ID is required');
-      }
-
-      console.log('Deleting appointment with ID:', id);
-      const response = await apiClient.delete(ENDPOINTS.appointment(id));
-      console.log('Delete appointment API response:', response.data);
-    } catch (error: any) {
-      console.error('Error deleting appointment:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to delete appointment');
-    }
+  async deleteAppointment(id: string) {
+    await apiClient.delete(endpoint(id));
   },
-
-  // Confirm appointment
-  confirmAppointment: async (id: string): Promise<Appointment> => {
-    try {
-      if (!id || id.trim() === '') {
-        throw new Error('Appointment ID is required');
-      }
-
-      console.log('Confirming appointment with ID:', id);
-      const response = await apiClient.put(ENDPOINTS.confirm(id));
-      console.log('Confirm appointment API response:', response.data);
-      
-      return response.data;
-    } catch (error: any) {
-      console.error('Error confirming appointment:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to confirm appointment');
-    }
+  async confirmAppointment(id: string) {
+    await apiClient.put(endpoint(id) + '/confirm', { status: 'confirmed' });
+    return readAppointment(id);
   },
-
-  // Cancel appointment
-  cancelAppointment: async (id: string, reason?: string): Promise<Appointment> => {
-    try {
-      if (!id || id.trim() === '') {
-        throw new Error('Appointment ID is required');
-      }
-
-      console.log('Cancelling appointment with ID:', id, 'reason:', reason);
-      const response = await apiClient.put(ENDPOINTS.cancel(id), { reason });
-      console.log('Cancel appointment API response:', response.data);
-      
-      return response.data;
-    } catch (error: any) {
-      console.error('Error cancelling appointment:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to cancel appointment');
-    }
+  async cancelAppointment(id: string, reason?: string) {
+    await apiClient.put(endpoint(id) + '/cancel', { reason });
+    return readAppointment(id);
   },
-
-  // Complete appointment
-  completeAppointment: async (id: string, data: { diagnosis?: string; prescription?: string; notes?: string }): Promise<Appointment> => {
-    try {
-      if (!id || id.trim() === '') {
-        throw new Error('Appointment ID is required');
-      }
-
-      console.log('Completing appointment with ID:', id, 'data:', data);
-      const response = await apiClient.put(ENDPOINTS.complete(id), data);
-      console.log('Complete appointment API response:', response.data);
-      
-      return response.data;
-    } catch (error: any) {
-      console.error('Error completing appointment:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to complete appointment');
-    }
+  async completeAppointment(
+    id: string,
+    input: { diagnosis?: string; prescription?: string; notes?: string },
+  ) {
+    await apiClient.put(endpoint(id), { ...input, status: 'completed' });
+    return readAppointment(id);
   },
-
-  // Bulk actions on appointments
-  bulkAction: async (data: BulkAppointmentAction): Promise<void> => {
-    try {
-      if (!data.action || !data.ids || data.ids.length === 0) {
-        throw new Error('Action and appointment IDs are required');
-      }
-
-      console.log('Performing bulk action:', data);
-      const response = await apiClient.post(ENDPOINTS.bulkAction, data);
-      console.log('Bulk action API response:', response.data);
-    } catch (error: any) {
-      console.error('Error performing bulk action:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to perform bulk action');
-    }
+  async bulkAction(input: BulkAppointmentAction) {
+    const result = await bulk(input.ids, (id) =>
+      input.action === 'delete'
+        ? appointmentApi.deleteAppointment(id)
+        : input.action === 'confirm'
+          ? appointmentApi.confirmAppointment(id)
+          : input.action === 'cancel'
+            ? appointmentApi.cancelAppointment(id)
+            : appointmentApi.completeAppointment(id, {}),
+    );
+    if (!result.success) throw new Error(result.message);
   },
-
-  // Get appointment statistics
-  getStats: async (): Promise<{
-    total: number;
-    today: number;
-    pending: number;
-    confirmed: number;
-    completed: number;
-    cancelled: number;
-  }> => {
-    try {
-      const response = await apiClient.get(ENDPOINTS.statistics);
-      console.log('Appointment stats API response:', response.data);
-      
-      return response.data || {
-        total: 0,
-        today: 0,
-        pending: 0,
-        confirmed: 0,
-        completed: 0,
-        cancelled: 0
-      };
-    } catch (error: any) {
-      console.error('Error fetching appointment stats:', error);
-      throw new Error(error.response?.data?.message || error.message || 'Failed to fetch appointment statistics');
-    }
-  }
+  async getStats() {
+    return z
+      .object({
+        total: z.number(),
+        pending: z.number(),
+        confirmed: z.number(),
+        completed: z.number(),
+        cancelled: z.number(),
+      })
+      .parse((await apiClient.get<unknown>('/appointments/statistics')).data);
+  },
 };
-
 export default appointmentApi;

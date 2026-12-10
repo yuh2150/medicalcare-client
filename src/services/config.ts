@@ -1,151 +1,246 @@
-import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  AxiosError,
+  type AxiosInstance,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 
-// API base URL with validation
-export const API_BASE_URL = (() => {
-  const url = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-  return url.endsWith('/') ? url.slice(0, -1) : url;
-})();
-
-// Enhanced Token Management with better error handling
+export interface ApiEnvelope<T> {
+  success: true;
+  data: T;
+  timestamp: string;
+  path: string;
+}
+export function apiBaseUrl(
+  input = process.env.NEXT_PUBLIC_API_URL?.trim() || '/api/v1',
+): string {
+  const url = input.replace(/\/$/, '');
+  return /^https?:\/\/[^/]+$/.test(url) ? url + '/api/v1' : url;
+}
+export const API_BASE_URL = apiBaseUrl();
+export const AUTH_CHANGED = 'medicalcare:auth-changed';
+const ACCESS = 'admin_accessToken',
+  REFRESH = 'admin_refreshToken',
+  SESSION = 'medicalcare_sessionId';
 export class TokenManager {
-  private static readonly ACCESS_TOKEN_KEY = 'admin_accessToken';
-  private static readonly REFRESH_TOKEN_KEY = 'admin_refreshToken';
-  private static readonly USER_KEY = 'admin_user';
-
+  static getSessionId(): string | null {
+    if (!this.getAccessToken() || !this.getRefreshToken()) return null;
+    // Adopt existing sessions without changing or discarding their credentials.
+    let sessionId = localStorage.getItem(SESSION);
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      localStorage.setItem(SESSION, sessionId);
+    }
+    return sessionId;
+  }
   static getAccessToken(): string | null {
-    try {
-      if (typeof window !== 'undefined') {
-        return localStorage.getItem(this.ACCESS_TOKEN_KEY);
-      }
-      return null;
-    } catch {
-      return null;
-    }
+    return typeof window === 'undefined' ? null : localStorage.getItem(ACCESS);
   }
-
   static getRefreshToken(): string | null {
-    try {
-      if (typeof window !== 'undefined') {
-        return localStorage.getItem(this.REFRESH_TOKEN_KEY);
-      }
-      return null;
-    } catch {
-      return null;
-    }
+    return typeof window === 'undefined' ? null : localStorage.getItem(REFRESH);
   }
-
   static setTokens(accessToken: string, refreshToken: string): void {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(this.ACCESS_TOKEN_KEY, accessToken);
-        localStorage.setItem(this.REFRESH_TOKEN_KEY, refreshToken);
-      }
-    } catch (error) {
-      console.error('Failed to save tokens:', error);
-    }
+    if (typeof window === 'undefined') return;
+    localStorage.setItem(SESSION, crypto.randomUUID());
+    this.storeTokens(accessToken, refreshToken);
   }
-
+  static rotateTokens(accessToken: string, refreshToken: string): void {
+    if (typeof window === 'undefined') return;
+    this.getSessionId();
+    this.storeTokens(accessToken, refreshToken);
+  }
+  private static storeTokens(accessToken: string, refreshToken: string): void {
+    localStorage.setItem(ACCESS, accessToken);
+    localStorage.setItem(REFRESH, refreshToken);
+    window.dispatchEvent(new Event(AUTH_CHANGED));
+  }
   static clearTokens(): void {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem(this.ACCESS_TOKEN_KEY);
-        localStorage.removeItem(this.REFRESH_TOKEN_KEY);
-        localStorage.removeItem(this.USER_KEY);
-      }
-    } catch (error) {
-      console.error('Failed to clear tokens:', error);
-    }
+    if (typeof window === 'undefined') return;
+    localStorage.removeItem(ACCESS);
+    localStorage.removeItem(REFRESH);
+    localStorage.removeItem(SESSION);
+    localStorage.removeItem('admin_user');
+    window.dispatchEvent(new Event(AUTH_CHANGED));
   }
-
   static isTokenExpired(token: string): boolean {
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const currentTime = Date.now() / 1000;
-      return payload.exp < currentTime;
+      const body: unknown = JSON.parse(
+        atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')),
+      );
+      return (
+        !isRecord(body) ||
+        typeof body.exp !== 'number' ||
+        body.exp <= Date.now() / 1000
+      );
     } catch {
       return true;
     }
   }
 }
-
-// Enhanced API client with better error handling and performance
-export const createApiClient = (baseURL: string): AxiosInstance => {
-  const client = axios.create({
-    baseURL,
-    timeout: 30000,
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
-
-  // Enhanced request interceptor
-  client.interceptors.request.use(
-    (config: InternalAxiosRequestConfig) => {
-      const token = TokenManager.getAccessToken();
-      if (token && config.headers) {
-        // Check if token is expired before making request
-        if (TokenManager.isTokenExpired(token)) {
-          TokenManager.clearTokens();
-          if (typeof window !== 'undefined') {
-            window.location.href = '/login';
-          }
-          return Promise.reject(new Error('Token expired'));
-        }
-        config.headers.Authorization = `Bearer ${token}`;
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+export function unwrapEnvelope(value: unknown): unknown {
+  if (!isRecord(value) || value.success !== true || !('data' in value))
+    throw new Error('Invalid API response contract');
+  return value.data;
+}
+export function errorMessage(error: unknown): string {
+  if (axios.isAxiosError<unknown>(error) && isRecord(error.response?.data)) {
+    const message = error.response.data.message;
+    if (typeof message === 'string') return message;
+    if (
+      Array.isArray(message) &&
+      message.every((item) => typeof item === 'string')
+    )
+      return message.join('; ');
+  }
+  return error instanceof Error ? error.message : 'Yêu cầu thất bại';
+}
+interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+}
+function parseTokens(value: unknown): Tokens {
+  if (
+    !isRecord(value) ||
+    typeof value.accessToken !== 'string' ||
+    typeof value.refreshToken !== 'string'
+  )
+    throw new Error('Invalid authentication response');
+  return { accessToken: value.accessToken, refreshToken: value.refreshToken };
+}
+export const sessionClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 30000,
+});
+let refreshing: Promise<Tokens> | null = null;
+let refreshingToken: string | null = null;
+export function refreshSession(): Promise<Tokens> {
+  const refreshToken = TokenManager.getRefreshToken();
+  const sessionId = TokenManager.getSessionId();
+  if (!refreshToken)
+    return Promise.reject(new Error('Phiên đăng nhập đã hết hạn'));
+  if (refreshing && refreshingToken === refreshToken) return refreshing;
+  const rotate = async (): Promise<Tokens> => {
+    if (TokenManager.getSessionId() !== sessionId)
+      throw new Error('Phiên đăng nhập đã thay đổi; vui lòng thử lại');
+    // Another tab may have rotated while this tab waited for the origin-wide lock.
+    if (TokenManager.getRefreshToken() !== refreshToken) {
+      const accessToken = TokenManager.getAccessToken();
+      const currentRefresh = TokenManager.getRefreshToken();
+      if (accessToken && currentRefresh && !TokenManager.isTokenExpired(accessToken))
+        return { accessToken, refreshToken: currentRefresh };
+      throw new Error('Phiên đăng nhập đã thay đổi; vui lòng thử lại');
+    }
+    const response = await sessionClient.post<unknown>('/auth/refresh', { refreshToken });
+      const tokens = parseTokens(unwrapEnvelope(response.data));
+      if (TokenManager.getRefreshToken() !== refreshToken ||
+          TokenManager.getSessionId() !== sessionId)
+        throw new Error('Phiên đăng nhập đã thay đổi; vui lòng thử lại');
+      TokenManager.rotateTokens(tokens.accessToken, tokens.refreshToken);
+      return tokens;
+  };
+  const operation = typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('medicalcare:refresh', { signal: AbortSignal.timeout(30000) }, rotate)
+    : rotate();
+  const pending: Promise<Tokens> = Promise.resolve(operation)
+    .catch((error: unknown) => {
+      if (
+        axios.isAxiosError(error) &&
+        error.response?.status === 401 &&
+        TokenManager.getRefreshToken() === refreshToken &&
+        TokenManager.getSessionId() === sessionId
+      )
+        TokenManager.clearTokens();
+      throw error;
+    })
+    .finally(() => {
+      if (refreshing === pending) {
+        refreshing = null;
+        refreshingToken = null;
       }
+    });
+  refreshing = pending;
+  refreshingToken = refreshToken;
+  return pending;
+}
+export function createApiClient(baseURL: string): AxiosInstance {
+  const client = axios.create({ baseURL, timeout: 30000 });
+  type SessionRequest = InternalAxiosRequestConfig & {
+    sessionId?: string | null;
+    retried?: boolean;
+  };
+  const assertSession = (config: SessionRequest) => {
+    if (config.sessionId !== undefined &&
+        config.sessionId !== TokenManager.getSessionId())
+      throw new Error('Phiên đăng nhập đã thay đổi; vui lòng thử lại');
+  };
+  client.interceptors.request.use(
+    async (config: SessionRequest) => {
+      if (
+        config.params &&
+        typeof config.params === 'object' &&
+        !(config.params instanceof URLSearchParams)
+      )
+        config.params = Object.fromEntries(
+          Object.entries(config.params).filter(
+            ([, value]) =>
+              value !== '' && value !== undefined && value !== null,
+          ),
+        );
+      const isAuthentication = /^\/auth\/(login|register|refresh)$/.test(
+        config.url ?? '',
+      );
+      if (!isAuthentication) {
+        assertSession(config);
+        config.sessionId = TokenManager.getSessionId();
+      }
+      let token = TokenManager.getAccessToken();
+      if (
+        !isAuthentication &&
+        token &&
+        TokenManager.isTokenExpired(token) &&
+        TokenManager.getRefreshToken()
+      )
+        token = (await refreshSession()).accessToken;
+      assertSession(config);
+      if (!isAuthentication && token)
+        config.headers.Authorization = 'Bearer ' + token;
       return config;
     },
-    (error: AxiosError) => Promise.reject(error)
   );
-
-  // Enhanced response interceptor with better error handling
   client.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      assertSession(response.config);
+      if (response.status !== 204)
+        response.data = unwrapEnvelope(response.data);
+      return response;
+    },
     async (error: AxiosError) => {
-      const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-      
-      if (error.response?.status === 401 && !originalRequest?._retry) {
-        originalRequest._retry = true;
-        
-        const refreshToken = TokenManager.getRefreshToken();
-        if (refreshToken && !TokenManager.isTokenExpired(refreshToken)) {
-          try {
-            const response = await axios.post(`${API_BASE_URL}/medicalcare/auth/refresh`, {
-              refreshToken
-            });
-            
-            const { accessToken, refreshToken: newRefreshToken } = response.data;
-            TokenManager.setTokens(accessToken, newRefreshToken || refreshToken);
-            
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-            }
-            return client(originalRequest);
-          } catch (refreshError) {
-            TokenManager.clearTokens();
-            redirectToLogin();
-            return Promise.reject(refreshError);
-          }
-        } else {
-          TokenManager.clearTokens();
-          redirectToLogin();
-        }
+      const original = error.config as SessionRequest | undefined;
+      if (original) assertSession(original);
+      if (
+        error.response?.status === 401 &&
+        original &&
+        !original.retried &&
+        !/^\/auth\/(login|register|refresh)$/.test(original.url ?? '') &&
+        TokenManager.getRefreshToken()
+      ) {
+        original.retried = true;
+        const currentToken = TokenManager.getAccessToken();
+        const accessToken = currentToken &&
+          !TokenManager.isTokenExpired(currentToken) &&
+          original.headers.Authorization !== 'Bearer ' + currentToken
+            ? currentToken
+            : (await refreshSession()).accessToken;
+        assertSession(original);
+        original.headers.Authorization = 'Bearer ' + accessToken;
+        return client(original);
       }
-      
-      return Promise.reject(error);
-    }
+      throw error;
+    },
   );
-
   return client;
-};
-
-// Helper function to handle redirect
-const redirectToLogin = (): void => {
-  if (typeof window !== 'undefined') {
-    window.location.href = '/login';
-  }
-};
-
-// Optimized API clients with singleton pattern
+}
 export const apiClient = createApiClient(API_BASE_URL);
-export const adminApiClient = createApiClient(`${API_BASE_URL}/medicalcare/api`);
+export const adminApiClient = apiClient;

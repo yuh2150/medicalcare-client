@@ -1,7 +1,7 @@
-import Link from 'next/link';
-import Image from 'next/image';
-import { ChevronRight } from 'lucide-react';
 import type { News } from '@/types';
+import { ChevronRight } from 'lucide-react';
+import { MediaImage } from '@/components/ui/MediaImage';
+import Link from 'next/link';
 
 // Component Thẻ Tin tức
 interface NewsCardProps {
@@ -11,10 +11,10 @@ interface NewsCardProps {
 export function NewsCard({ news }: NewsCardProps) {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString('vi-VN', {
       year: 'numeric',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
     });
   };
 
@@ -23,14 +23,15 @@ export function NewsCard({ news }: NewsCardProps) {
       <div className="group bg-white rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 cursor-pointer border border-gray-100 overflow-hidden">
         {/* Hình ảnh bài viết */}
         <div className="h-48 bg-linear-to-br from-blue-50 to-blue-100 relative overflow-hidden">
-          <Image
-            src="/images/tintuc.jpg"
+          <MediaImage
+            src={news.featuredImage || '/images/tintuc.jpg'}
             alt={news.title}
             fill
+            sizes="(max-width: 768px) 100vw, 33vw"
             className="object-cover group-hover:scale-110 transition-transform duration-300"
           />
           <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          
+
           {/* Nhãn ngày tháng */}
           <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-medium text-gray-700">
             {formatDate(news.publishedAt)}
@@ -44,7 +45,7 @@ export function NewsCard({ news }: NewsCardProps) {
           <p className="text-gray-600 mb-4 line-clamp-3 leading-relaxed">
             {news.excerpt}
           </p>
-          
+
           {/* Thẻ */}
           {news.tags && news.tags.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-4">

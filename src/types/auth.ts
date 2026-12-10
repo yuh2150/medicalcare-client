@@ -4,6 +4,7 @@ export interface User {
   email: string;
   name: string;
   role: 'admin' | 'doctor' | 'customer';
+  status: 'active' | 'inactive';
   avatar?: string;
   phone?: string;
   createdAt?: string;
