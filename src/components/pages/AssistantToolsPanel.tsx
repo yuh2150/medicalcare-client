@@ -47,6 +47,9 @@ const FIELD_LABELS: Record<string, string> = {
   errors: "Lỗi",
   message: "Thông tin",
   name: "Tên",
+  academicTitle: "Học hàm",
+  academicDegree: "Học vị",
+  additionalImages: "Hình ảnh bổ sung",
   date: "Ngày",
   timeSlot: "Giờ khám",
   availableSlots: "Khung giờ còn trống",
@@ -504,10 +507,12 @@ export function AssistantToolsPanel() {
         payload.remindAt = new Date(fields.remindAt).toISOString();
       delete payload.confirmed;
       const { tool: selectedTool, ...arguments_ } = payload;
-      const data: unknown = (await apiClient.post("/assistant/agent/chat", {
-        message: LABELS[tool],
-        action: { tool: selectedTool, arguments: arguments_ },
-      })).data;
+      const data: unknown = (
+        await apiClient.post("/assistant/agent/chat", {
+          message: LABELS[tool],
+          action: { tool: selectedTool, arguments: arguments_ },
+        })
+      ).data;
       setResult(data);
       setConfirmed(false);
       await loadLists();
@@ -610,7 +615,9 @@ export function AssistantToolsPanel() {
         {[
           ["booking", "Đặt lịch khám"],
           ["health", "Kiểm tra sức khỏe"],
-          ...(user.role !== "customer" ? [["clinical", "Hỗ trợ bác sĩ"]] : []),
+          ...(tools.some((item) => item.group === "clinical")
+            ? [["clinical", "Hỗ trợ bác sĩ"]]
+            : []),
         ].map(([key, label]) => (
           <button
             key={key}
@@ -809,23 +816,38 @@ export function AssistantToolsPanel() {
         <div aria-live="polite" className="rounded-xl bg-slate-50 p-4">
           <h3 className="mb-3 font-semibold">Kết quả</h3>
           <Result value={result} />
-          {isRecord(result) && result.requires_confirmation === true &&
+          {isRecord(result) &&
+            result.requires_confirmation === true &&
             typeof result.confirmation_id === "string" && (
-            <button type="button" disabled={busy} className="mt-3 rounded bg-blue-700 px-4 py-2 text-white"
-              onClick={async () => {
-                setBusy(true); setError("");
-                const confirmationId = result.confirmation_id;
-                // Remove the button before sending: an unknown outcome must be reconciled in Core.
-                setResult({ ...result, requires_confirmation: false });
-                try {
-                  const response: unknown = (await apiClient.post("/assistant/agent/confirm", {
-                    confirmation_id: confirmationId, confirmed: true,
-                  })).data;
-                  setResult(response); await loadLists();
-                } catch (err) { setError(errorMessage(err)); }
-                finally { setBusy(false); }
-              }}>Xác nhận thực hiện thông tin ở trên</button>
-          )}
+              <button
+                type="button"
+                disabled={busy}
+                className="mt-3 rounded bg-blue-700 px-4 py-2 text-white"
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  const confirmationId = result.confirmation_id;
+                  // Remove the button before sending: an unknown outcome must be reconciled in Core.
+                  setResult({ ...result, requires_confirmation: false });
+                  try {
+                    const response: unknown = (
+                      await apiClient.post("/assistant/agent/confirm", {
+                        confirmation_id: confirmationId,
+                        confirmed: true,
+                      })
+                    ).data;
+                    setResult(response);
+                    await loadLists();
+                  } catch (err) {
+                    setError(errorMessage(err));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Xác nhận thực hiện thông tin ở trên
+              </button>
+            )}
         </div>
       )}
       <details className="rounded-xl border p-4">
