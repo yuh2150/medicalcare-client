@@ -13,6 +13,8 @@ import {
   UsersPage,
 } from '@/components/admin';
 import AdminDashboard from '@/components/admin/AdminDashboard';
+import DocumentsPage from '@/components/admin/pages/DocumentsPage';
+import SkinResearchPage from '@/components/admin/pages/SkinResearchPage';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminProtectedRoute from '@/components/admin/AdminProtectedRoute';
 import { AdminProvider } from '@/context/AdminContext';
@@ -33,6 +35,8 @@ export default function AdminApp() {
         <AdminLayout>
           {(() => {
             switch (pathname) {
+              case '/admin/skin-model':
+                return <SkinResearchPage />;
               case '/admin':
               case '/admin/dashboard':
                 return <AdminDashboard />;
@@ -80,6 +84,8 @@ export default function AdminApp() {
                     <ImagesPage />
                   </AdminProtectedRoute>
                 );
+              case '/admin/documents':
+                return <AdminProtectedRoute requiredRole="admin"><DocumentsPage /></AdminProtectedRoute>;
               case '/admin/audit-logs':
                 return (
                   <AdminProtectedRoute

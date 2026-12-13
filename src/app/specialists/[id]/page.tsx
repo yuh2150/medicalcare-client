@@ -1,9 +1,9 @@
 import { SpecialistDetailPage } from '@/components/specialists';
 
 interface SpecialistDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export const metadata = {

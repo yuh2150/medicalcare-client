@@ -1,9 +1,9 @@
 import { DoctorDetailPage } from '@/components/doctors';
 
 interface DoctorDetailProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export default async function DoctorDetail({ params }: DoctorDetailProps) {

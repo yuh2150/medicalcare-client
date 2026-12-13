@@ -1,6 +1,6 @@
 "use client";
 
-import { getCell } from "@/lib/table";
+import { getCell, tableSelection } from "@/lib/table";
 import { BulkAction, TableFilter } from "@/types/admin";
 import {
   ArrowDownTrayIcon,
@@ -71,21 +71,9 @@ export default function AdminTable<T>({
     {},
   );
 
-  // Memoized computed values for better performance
-  const isAllSelected = useMemo(() => {
-    if (!selection || data.length === 0) return false;
-    return data.every((record) =>
-      selection.selectedKeys.includes(selection.getRowKey(record)),
-    );
-  }, [selection, data]);
-
-  const isIndeterminate = useMemo(() => {
-    if (!selection || data.length === 0) return false;
-    const selectedCount = data.filter((record) =>
-      selection.selectedKeys.includes(selection.getRowKey(record)),
-    ).length;
-    return selectedCount > 0 && selectedCount < data.length;
-  }, [selection, data]);
+  const { selectedKeys, isAllSelected, isIndeterminate } = useMemo(
+    () => tableSelection(data, selection), [selection, data],
+  );
 
   const handleSort = useCallback(
     (field: string) => {
@@ -379,7 +367,7 @@ export default function AdminTable<T>({
               data.map((record, index) => {
                 const rowKey = selection?.getRowKey(record) || String(index);
                 const isSelected =
-                  selection?.selectedKeys.includes(rowKey) || false;
+                  selectedKeys.has(rowKey);
 
                 return (
                   <tr

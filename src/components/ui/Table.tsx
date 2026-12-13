@@ -9,8 +9,9 @@ import {
   Search,
 } from 'lucide-react';
 import React from 'react';
+import { tableSelection } from '@/lib/table';
 import { Select } from './Form';
-import { Badge, Button, Dropdown, DropdownItem } from './index';
+import { Badge, Button, Dropdown, DropdownItem } from './primitives';
 
 // ====================
 // TABLE TYPES
@@ -101,20 +102,9 @@ export function Table<T>({
 
   // Memoized computed values for better performance
   const hasSelection = Boolean(selection && selection.selectedKeys.length > 0);
-  const isAllSelected = React.useMemo(() => {
-    if (!selection || data.length === 0) return false;
-    return data.every((record) =>
-      selection.selectedKeys.includes(selection.getRowKey(record)),
-    );
-  }, [selection, data]);
-
-  const isIndeterminate = React.useMemo(() => {
-    if (!selection || data.length === 0) return false;
-    const selectedCount = data.filter((record) =>
-      selection.selectedKeys.includes(selection.getRowKey(record)),
-    ).length;
-    return selectedCount > 0 && selectedCount < data.length;
-  }, [selection, data]);
+  const { selectedKeys, isAllSelected, isIndeterminate } = React.useMemo(
+    () => tableSelection(data, selection), [selection, data],
+  );
 
   const handleSort = React.useCallback(
     (field: string) => {
@@ -368,7 +358,7 @@ export function Table<T>({
                 data.map((record, index) => {
                   const rowKey = selection?.getRowKey(record) || String(index);
                   const isSelected =
-                    selection?.selectedKeys.includes(rowKey) || false;
+                    selectedKeys.has(rowKey);
 
                   return (
                     <tr

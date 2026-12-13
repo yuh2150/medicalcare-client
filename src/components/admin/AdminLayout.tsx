@@ -26,6 +26,8 @@ interface AdminLayoutProps {
 
 // Navigation items
 const navigationItems = [
+  { name: 'Kiểm chứng model ảnh da', href: '/admin/skin-model', icon: Images, permission: 'admin.read' as const },
+  { name: 'Tài liệu', href: '/admin/documents', icon: FileText, permission: 'admin.read' as const },
   {
     name: 'Dashboard',
     href: '/admin/dashboard',
@@ -96,7 +98,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [] = useState(false);
 
   const filteredNavigation = navigationItems.filter((item) =>
-    hasPermission(item.permission),
+    hasPermission(item.permission) && (item.href !== '/admin/documents' || user?.role === 'admin'),
   );
 
   return (

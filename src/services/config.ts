@@ -212,7 +212,7 @@ export function createApiClient(baseURL: string): AxiosInstance {
   client.interceptors.response.use(
     (response) => {
       assertSession(response.config);
-      if (response.status !== 204)
+      if (response.status !== 204 && !['blob', 'arraybuffer'].includes(response.config.responseType ?? ''))
         response.data = unwrapEnvelope(response.data);
       return response;
     },
