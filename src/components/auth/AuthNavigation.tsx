@@ -165,9 +165,20 @@ const AuthNavigation: React.FC = () => {
                   </>
                 )}
 
-                {(user.role === 'admin' || user.role === 'doctor') && (
+                {user.role === 'doctor' && (
                   <Link
-                    href="/admin"
+                    href="/doctor"
+                    className="flex items-center px-4 py-2 text-sm text-[#111827] hover:bg-gray-100 transition duration-200"
+                    onClick={() => setIsDropdownOpen(false)}
+                  >
+                    <Shield className="h-4 w-4 mr-3" />
+                    Cổng Bác Sĩ
+                  </Link>
+                )}
+
+                {user.role === 'admin' && (
+                  <Link
+                    href="/admin/dashboard"
                     className="flex items-center px-4 py-2 text-sm text-[#111827] hover:bg-gray-100 transition duration-200"
                     onClick={() => setIsDropdownOpen(false)}
                   >

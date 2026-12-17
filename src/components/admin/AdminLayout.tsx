@@ -7,9 +7,9 @@ import {
   FileText,
   Images,
   LayoutDashboard,
+  LogOut,
   Menu,
   Shield,
-  ShoppingBag,
   Stethoscope,
   UserCheck,
   Users,
@@ -24,9 +24,8 @@ interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
-// Navigation items
+// Navigation items (Demo MVP scope: excludes legacy payment orders & old skin tester)
 const navigationItems = [
-  { name: 'Kiểm chứng model ảnh da', href: '/admin/skin-model', icon: Images, permission: 'admin.read' as const },
   { name: 'Tài liệu', href: '/admin/documents', icon: FileText, permission: 'admin.read' as const },
   {
     name: 'Dashboard',
@@ -59,12 +58,6 @@ const navigationItems = [
     permission: 'doctors.read' as const,
   },
   {
-    name: 'Đơn hàng',
-    href: '/admin/orders',
-    icon: ShoppingBag,
-    permission: 'orders.read' as const,
-  },
-  {
     name: 'Lịch hẹn',
     href: '/admin/appointments',
     icon: Calendar,
@@ -91,7 +84,7 @@ const navigationItems = [
 ];
 
 const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
-  const { user, hasPermission } = useAdmin();
+  const { user, hasPermission, logout } = useAdmin();
 
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -227,55 +220,14 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               </nav>
             </div>
 
-            {/* User menu */}
-
-            {/* <div className="relative">
-              <button
-                onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center space-x-3 text-gray-700 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-md px-3 py-2"
-              >
-                <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
-                  <Shield className="w-5 h-5 text-indigo-600" />
-                </div>
-                <div className="hidden md:block text-left">
-                  <div className="text-sm font-medium">{user?.name}</div>
-                  <div className="text-xs text-gray-500 capitalize">{user?.role}</div>
-                </div>
-                <ChevronDown className="w-4 h-4" />
-              </button> */}
-
-            {/* User dropdown */}
-            {/* {userMenuOpen && (
-                <>
-                  <div 
-                    className="fixed inset-0 z-10"
-                    onClick={() => setUserMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 z-20 mt-2 w-48 bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5">
-                    <div className="py-1">
-                      <Link
-                        href="/admin/settings"
-                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        onClick={() => setUserMenuOpen(false)}
-                      >
-                        <Settings className="w-4 h-4 mr-3" />
-                        Cài đặt
-                      </Link>
-                      <button
-                        onClick={() => {
-                          setUserMenuOpen(false);
-                          handleLogout();
-                        }}
-                        className="flex items-center w-full px-4 py-2 text-sm text-red-700 hover:bg-red-50"
-                      >
-                        <LogOut className="w-4 h-4 mr-3" />
-                        Đăng xuất
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div> */}
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+            >
+              <LogOut className="h-4 w-4" />
+              Đăng xuất
+            </button>
           </div>
         </header>
 

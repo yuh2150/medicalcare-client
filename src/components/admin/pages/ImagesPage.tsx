@@ -4,6 +4,7 @@ import { useDialog } from '@/hooks/useDialog';
 import { useQuery } from '@tanstack/react-query';
 
 import { contentApi } from '@/services/contentApi';
+import { errorMessage } from '@/services/config';
 import { ImageFile } from '@/types/admin';
 import {
   AdjustmentsHorizontalIcon,
@@ -522,22 +523,43 @@ function UploadModal({ onClose, onSuccess }: UploadModalProps) {
     }
   };
 
+  const ALLOWED_IMAGE_MIME = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/gif',
+    'image/webp',
+  ]);
+  const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const filterValidImages = (incoming: File[]) => {
+    const valid: File[] = [];
+    const rejected: string[] = [];
+    for (const file of incoming) {
+      if (!ALLOWED_IMAGE_MIME.has(file.type)) {
+        rejected.push(`${file.name}: định dạng không được hỗ trợ`);
+      } else if (file.size === 0 || file.size > MAX_IMAGE_SIZE) {
+        rejected.push(`${file.name}: kích thước phải từ 1B đến 5MB`);
+      } else {
+        valid.push(file);
+      }
+    }
+    setUploadError(rejected.length > 0 ? rejected.join('; ') : null);
+    return valid;
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
 
-    const droppedFiles = Array.from(e.dataTransfer.files).filter((file) =>
-      file.type.startsWith('image/'),
-    );
+    const droppedFiles = filterValidImages(Array.from(e.dataTransfer.files));
     setFiles((prev) => [...prev, ...droppedFiles]);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const selectedFiles = Array.from(e.target.files).filter((file) =>
-        file.type.startsWith('image/'),
-      );
+      const selectedFiles = filterValidImages(Array.from(e.target.files));
       setFiles((prev) => [...prev, ...selectedFiles]);
     }
   };
@@ -550,16 +572,17 @@ function UploadModal({ onClose, onSuccess }: UploadModalProps) {
     if (files.length === 0) return;
 
     setUploading(true);
+    setUploadError(null);
+    const total = files.length;
     try {
       for (const file of files) {
         await contentApi.uploadImage(file);
         setFiles((previous) => previous.filter((item) => item !== file));
       }
-      alert(`Tải lên ${files.length} hình ảnh thành công!`);
+      alert(`Tải lên ${total} hình ảnh thành công!`);
       onSuccess();
     } catch (error) {
-      console.error('Upload error:', error);
-      alert('Có lỗi xảy ra khi tải lên!');
+      setUploadError(errorMessage(error));
     } finally {
       setUploading(false);
     }
@@ -577,6 +600,15 @@ function UploadModal({ onClose, onSuccess }: UploadModalProps) {
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
         <div className="p-6">
           <h2 className="text-lg font-semibold mb-4">Tải lên hình ảnh</h2>
+
+          {uploadError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {uploadError}
+            </div>
+          )}
 
           {/* Drop Zone */}
           <div
@@ -596,14 +628,14 @@ function UploadModal({ onClose, onSuccess }: UploadModalProps) {
                 <input
                   type="file"
                   multiple
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
                   onChange={handleFileSelect}
                   className="hidden"
                 />
               </label>
             </p>
             <p className="text-xs text-gray-500 mt-1">
-              Hỗ trợ: JPG, PNG, GIF, WebP (tối đa 10MB mỗi file)
+              Hỗ trợ: JPG, PNG, GIF, WebP (tối đa 5MB mỗi file)
             </p>
           </div>
 
