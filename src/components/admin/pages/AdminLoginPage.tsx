@@ -1,5 +1,6 @@
 'use client';
 import { errorMessage } from '@/services/config';
+import { logClientError, safeRedirectPath } from '@/lib/logger';
 import Link from 'next/link';
 
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -38,8 +39,10 @@ const AdminLoginPage: React.FC = () => {
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      const redirectPath =
-        sessionStorage.getItem('adminRedirectAfterLogin') || '/admin/dashboard';
+      const redirectPath = safeRedirectPath(
+        sessionStorage.getItem('adminRedirectAfterLogin'),
+        '/admin/dashboard',
+      );
       sessionStorage.removeItem('adminRedirectAfterLogin');
       router.push(redirectPath);
     }
@@ -52,7 +55,7 @@ const AdminLoginPage: React.FC = () => {
 
       // Redirect will be handled by useEffect
     } catch (error: unknown) {
-      console.error('Admin login error:', error);
+      logClientError('AdminLoginPage', error);
       setApiError(
         errorMessage(error) || 'Đăng nhập thất bại. Vui lòng thử lại.',
       );

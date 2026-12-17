@@ -56,10 +56,9 @@ describe('M08 shared auth state', () => {
     expect(profile).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('identity').textContent).toBe('Admin:Admin:true');
     expect(client.getQueryData(['private-record'])).toBe('admin data');
-    localStorage.setItem('admin_accessToken', 'customer-access');
-    localStorage.setItem('admin_refreshToken', 'customer-refresh');
-    localStorage.setItem('medicalcare_sessionId', 'customer-session');
-    await act(async () => window.dispatchEvent(new StorageEvent('storage', { key: 'medicalcare_sessionId' })));
+    expect(localStorage.getItem('admin_accessToken')).toBeNull();
+    expect(localStorage.getItem('admin_refreshToken')).toBeNull();
+    await act(async () => TokenManager.setTokens('customer-access', 'customer-refresh'));
     await waitFor(() => expect(screen.getByTestId('identity').textContent).toBe('Customer:Customer:false'));
     expect(client.getQueryData(['private-record'])).toBeUndefined();
   });

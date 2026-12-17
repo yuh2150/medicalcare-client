@@ -14,7 +14,7 @@ const LABELS: Record<string, string> = {
   reschedule_appointment: "Đổi lịch khám",
   cancel_appointment: "Hủy lịch khám",
   appointment_reminder: "Nhắc lịch khám",
-  check_payment_status: "Trạng thái thanh toán",
+
   collect_symptoms: "Ghi nhận triệu chứng",
   check_red_flags: "Kiểm tra dấu hiệu nguy hiểm",
   triage_patient: "Đánh giá mức độ khẩn cấp",
@@ -714,8 +714,7 @@ export function AssistantToolsPanel() {
           field("reason", "Lý do hủy", "text", false)}
         {tool === "appointment_reminder" &&
           field("remindAt", "Thời điểm nhắc trong ứng dụng", "datetime-local")}
-        {tool === "check_payment_status" &&
-          select("orderId", "Đơn thanh toán", lists.orders || [], true)}
+
         {tool === "calculate_bmi" && (
           <>
             {field("weightKg", "Cân nặng (kg)", "number")}

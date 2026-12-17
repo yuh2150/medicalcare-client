@@ -18,47 +18,117 @@ export function apiBaseUrl(
 }
 export const API_BASE_URL = apiBaseUrl();
 export const AUTH_CHANGED = 'medicalcare:auth-changed';
-const ACCESS = 'admin_accessToken',
-  REFRESH = 'admin_refreshToken',
+const LEGACY_ACCESS = 'admin_accessToken',
+  LEGACY_REFRESH = 'admin_refreshToken',
   SESSION = 'medicalcare_sessionId';
+
+// Security: keep JWTs in memory only (never in localStorage).
+// Refresh persistence across page reloads relies on Core's HttpOnly cookie.
+let memoryAccessToken: string | null = null;
+let memoryRefreshToken: string | null = null;
+let memorySessionId: string | null = null;
+
+function purgeLegacyLocalStorageTokens(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(LEGACY_ACCESS);
+    localStorage.removeItem(LEGACY_REFRESH);
+    localStorage.removeItem('admin_user');
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+}
+
+type AuthBroadcastMessage =
+  | {
+      type: 'rotated';
+      sessionId: string;
+      accessToken: string;
+      refreshToken: string;
+    }
+  | { type: 'cleared' };
+
+const authChannel =
+  typeof BroadcastChannel !== 'undefined'
+    ? new BroadcastChannel('medicalcare:auth')
+    : null;
+
+if (authChannel) {
+  authChannel.onmessage = (event: MessageEvent<AuthBroadcastMessage>) => {
+    const msg = event.data;
+    if (!msg) return;
+    if (msg.type === 'cleared') {
+      memoryAccessToken = null;
+      memoryRefreshToken = null;
+      memorySessionId = null;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(AUTH_CHANGED));
+      }
+    } else if (
+      msg.type === 'rotated' &&
+      msg.sessionId &&
+      msg.sessionId === memorySessionId
+    ) {
+      memoryAccessToken = msg.accessToken;
+      memoryRefreshToken = msg.refreshToken;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(AUTH_CHANGED));
+      }
+    }
+  };
+}
+
 export class TokenManager {
   static getSessionId(): string | null {
-    if (!this.getAccessToken() || !this.getRefreshToken()) return null;
-    // Adopt existing sessions without changing or discarding their credentials.
-    let sessionId = localStorage.getItem(SESSION);
-    if (!sessionId) {
-      sessionId = crypto.randomUUID();
-      localStorage.setItem(SESSION, sessionId);
+    if (!this.getAccessToken() && !this.getRefreshToken()) return null;
+    if (!memorySessionId && typeof window !== 'undefined') {
+      memorySessionId = localStorage.getItem(SESSION) || crypto.randomUUID();
+      localStorage.setItem(SESSION, memorySessionId);
     }
-    return sessionId;
+    return memorySessionId;
   }
   static getAccessToken(): string | null {
-    return typeof window === 'undefined' ? null : localStorage.getItem(ACCESS);
+    return typeof window === 'undefined' ? null : memoryAccessToken;
   }
   static getRefreshToken(): string | null {
-    return typeof window === 'undefined' ? null : localStorage.getItem(REFRESH);
+    return typeof window === 'undefined' ? null : memoryRefreshToken;
   }
   static setTokens(accessToken: string, refreshToken: string): void {
     if (typeof window === 'undefined') return;
-    localStorage.setItem(SESSION, crypto.randomUUID());
+    purgeLegacyLocalStorageTokens();
+    memorySessionId = crypto.randomUUID();
+    localStorage.setItem(SESSION, memorySessionId);
     this.storeTokens(accessToken, refreshToken);
   }
   static rotateTokens(accessToken: string, refreshToken: string): void {
     if (typeof window === 'undefined') return;
+    purgeLegacyLocalStorageTokens();
     this.getSessionId();
     this.storeTokens(accessToken, refreshToken);
+    if (authChannel && memorySessionId) {
+      authChannel.postMessage({
+        type: 'rotated',
+        sessionId: memorySessionId,
+        accessToken,
+        refreshToken,
+      } satisfies AuthBroadcastMessage);
+    }
   }
   private static storeTokens(accessToken: string, refreshToken: string): void {
-    localStorage.setItem(ACCESS, accessToken);
-    localStorage.setItem(REFRESH, refreshToken);
+    memoryAccessToken = accessToken;
+    memoryRefreshToken = refreshToken;
     window.dispatchEvent(new Event(AUTH_CHANGED));
   }
   static clearTokens(): void {
     if (typeof window === 'undefined') return;
-    localStorage.removeItem(ACCESS);
-    localStorage.removeItem(REFRESH);
+    memoryAccessToken = null;
+    memoryRefreshToken = null;
+    memorySessionId = null;
+    purgeLegacyLocalStorageTokens();
     localStorage.removeItem(SESSION);
-    localStorage.removeItem('admin_user');
+    if (authChannel) {
+      authChannel.postMessage({ type: 'cleared' } satisfies AuthBroadcastMessage);
+    }
     window.dispatchEvent(new Event(AUTH_CHANGED));
   }
   static isTokenExpired(token: string): boolean {
@@ -112,6 +182,7 @@ function parseTokens(value: unknown): Tokens {
 export const sessionClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
+  withCredentials: true,
 });
 let refreshing: Promise<Tokens> | null = null;
 let refreshingToken: string | null = null;
@@ -165,7 +236,7 @@ export function refreshSession(): Promise<Tokens> {
   return pending;
 }
 export function createApiClient(baseURL: string): AxiosInstance {
-  const client = axios.create({ baseURL, timeout: 30000 });
+  const client = axios.create({ baseURL, timeout: 30000, withCredentials: true });
   type SessionRequest = InternalAxiosRequestConfig & {
     sessionId?: string | null;
     retried?: boolean;

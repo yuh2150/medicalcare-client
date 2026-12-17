@@ -3,7 +3,6 @@
 import {
   AlertCircle,
   Calendar,
-  CheckCircle,
   LogOut,
   Plus,
   RefreshCw,
@@ -155,44 +154,11 @@ const UserProfile: React.FC = () => {
         </div>
       </div>
 
-      {/* JWT Token Info (for development) */}
-      <div className="bg-white overflow-hidden shadow-lg rounded-lg">
-        <div className="px-4 py-5 sm:p-6">
-          <h3 className="text-lg font-medium text-[#111827] mb-4">
-            Token Information (Development)
-          </h3>
-          <div className="space-y-3">
-            <div>
-              <dt className="text-sm font-medium text-[#4B5563]">
-                Access Token có sẵn
-              </dt>
-              <dd className="mt-1 flex items-center text-sm">
-                <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                <span className="text-green-800">Có</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-[#4B5563]">
-                Refresh Token có sẵn
-              </dt>
-              <dd className="mt-1 flex items-center text-sm">
-                <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                <span className="text-green-800">Có</span>
-              </dd>
-            </div>
-            <div className="text-xs text-[#4B5563]">
-              <p>• Tokens được lưu trong localStorage</p>
-              <p>• Auto refresh khi access token hết hạn</p>
-              <p>• Tự động redirect về login khi refresh token hết hạn</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Appointment Management - Only for customers */}
-        {user.role === 'customer' && (
-          <div className="bg-white shadow rounded-lg p-6 mt-6">
-            <h3 className="text-lg font-medium text-gray-900 mb-6">
-              Quản lý lịch hẹn
+      {/* Appointment Management - Only for customers */}
+      {user.role === 'customer' && (
+        <div className="bg-white shadow rounded-lg p-6 mt-6">
+          <h3 className="text-lg font-medium text-gray-900 mb-6">
+            Quản lý lịch hẹn
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <a
@@ -235,7 +201,6 @@ const UserProfile: React.FC = () => {
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 };

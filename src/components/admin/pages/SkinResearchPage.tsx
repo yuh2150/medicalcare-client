@@ -20,7 +20,11 @@ export default function SkinResearchPage() {
   useEffect(() => () => { if (heatmap) URL.revokeObjectURL(heatmap); }, [heatmap]);
   async function analyze() {
     if (!file || busy) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+    if (
+      !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
+      file.size === 0 ||
+      file.size > 10 * 1024 * 1024
+    ) {
       setError("Chọn ảnh PNG, JPEG hoặc WebP tối đa 10 MB."); return;
     }
     setBusy(true); setError(""); setStatus(""); setHeatmap("");

@@ -1,5 +1,6 @@
 'use client';
 import { errorMessage } from '@/services/config';
+import { logClientError, safeRedirectPath } from '@/lib/logger';
 
 import { useAuth } from '@/context/AuthContext';
 import { LoginRequest } from '@/types/auth';
@@ -41,12 +42,15 @@ const LoginPage: React.FC = () => {
       setApiError('');
       await login(data);
 
-      // Redirect to saved path or home page
-      const redirectPath = sessionStorage.getItem('redirectAfterLogin') || '/';
+      // Redirect to saved path or home page (validated same-origin relative path)
+      const redirectPath = safeRedirectPath(
+        sessionStorage.getItem('redirectAfterLogin'),
+        '/',
+      );
       sessionStorage.removeItem('redirectAfterLogin');
       router.push(redirectPath);
     } catch (error: unknown) {
-      console.error('Login error:', error);
+      logClientError('LoginPage', error);
 
       // Handle different types of errors
       setApiError(errorMessage(error));

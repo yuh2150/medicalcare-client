@@ -39,7 +39,6 @@ export function sanitizeHtml(content: string, policy: HtmlPolicy = {}): string {
     ALLOWED_TAGS: allowedTags,
     ALLOWED_ATTR: policy.allowedAttributes ?? [
       'class',
-      'style',
       'href',
       'title',
       'target',

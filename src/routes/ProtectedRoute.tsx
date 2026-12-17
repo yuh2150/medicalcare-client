@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { User } from '../types/auth';
 
@@ -98,20 +98,23 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const { user, isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
+  useEffect(() => {
+    if (!isLoading && (!isAuthenticated || !user)) {
+      if (typeof window !== 'undefined') {
+        const currentPath = window.location.pathname + window.location.search;
+        sessionStorage.setItem('redirectAfterLogin', currentPath);
+      }
+      router.push(redirectTo);
+    }
+  }, [isLoading, isAuthenticated, user, router, redirectTo]);
+
   // Show loading spinner while checking authentication
   if (isLoading) {
     return <LoadingSpinner size="lg" />;
   }
 
-  // Not authenticated - redirect to login
+  // Not authenticated - redirect handled in effect
   if (!isAuthenticated || !user) {
-    // Save current path to redirect back after login
-    if (typeof window !== 'undefined') {
-      const currentPath = window.location.pathname + window.location.search;
-      sessionStorage.setItem('redirectAfterLogin', currentPath);
-    }
-
-    router.push(redirectTo);
     return <LoadingSpinner size="lg" />;
   }
 
